@@ -34,7 +34,7 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <Border Grid.RowSpan="2" Width="28" Height="28" HorizontalAlignment="Left"
-                                        Background="{DynamicResource ContentBg}" CornerRadius="{DynamicResource CornerRadiusControl}">
+                                        Background="{DynamicResource ControlHoverBackground}" CornerRadius="{DynamicResource CornerRadiusControl}">
                                     <Viewbox Width="15" Height="15">
                                         <Path Fill="{DynamicResource TextSecondary}" Data="{Binding DeviceTypeIcon}" Stretch="Uniform"/>
                                     </Viewbox>

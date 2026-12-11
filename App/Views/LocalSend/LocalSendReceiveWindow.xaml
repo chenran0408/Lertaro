@@ -7,7 +7,8 @@
         Title="LocalSend" Height="430" Width="500" MinWidth="420" MinHeight="310"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource ContentBg}" AllowsTransparency="False"
         WindowStyle="None" ResizeMode="CanResizeWithGrip" ShowInTaskbar="True" Topmost="True"
-        UseLayoutRounding="True" TextElement.Foreground="{Binding RelativeSource={RelativeSource Self}, Path=ForegroundBrush}">
+        UseLayoutRounding="True" BorderBrush="{Binding RelativeSource={RelativeSource Self}, Path=PanelBorderBrush}" BorderThickness="1"
+        TextElement.Foreground="{Binding RelativeSource={RelativeSource Self}, Path=ForegroundBrush}">
     <appWindow:AppWindow.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -26,10 +27,11 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border Background="{DynamicResource ContentBg}" BorderBrush="{DynamicResource ControlBorderBrush}"
-                    BorderThickness="0,0,0,1" Padding="16,12" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <Border Background="{DynamicResource ContentBg}" BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="0,0,0,1" CornerRadius="{StaticResource CornerRadiusWindowTop}"
+                    Padding="16,12" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <DockPanel>
-                    <Image x:Name="TitleBarLogo" Width="20" Height="20" Margin="0,0,10,0"/>
+                    <Image x:Name="TitleBarLogo" Width="20" Height="20" Margin="0,0,8,0"/>
                     <TextBlock x:Name="TxtWindowTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"
                                Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Settings_LocalSend_UploadRequestTitle]}"/>
                 </DockPanel>
@@ -42,7 +44,7 @@
                 </Grid.RowDefinitions>
                 <DockPanel>
                     <Border DockPanel.Dock="Right" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center"
-                            Background="{DynamicResource ControlBackground}" CornerRadius="{DynamicResource CornerRadiusControl}">
+                            Background="{DynamicResource BadgeBackground}" CornerRadius="4">
                         <TextBlock x:Name="TxtProtocol" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"/>
                     </Border>
                     <StackPanel>
@@ -55,7 +57,7 @@
                 <DockPanel Grid.Row="1" x:Name="SelectionRow" Margin="0,8,0,0">
                     <Button x:Name="BtnToggleSelectAll" DockPanel.Dock="Right" Click="BtnToggleSelectAll_Click"
                             Style="{StaticResource SettingsButton}" MinWidth="0" Height="28" Padding="10,0" FontSize="13"/>
-                    <TextBlock x:Name="TxtSpeed" DockPanel.Dock="Right" Foreground="{DynamicResource AccentBlue}"
+                    <TextBlock x:Name="TxtSpeed" DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}"
                                FontWeight="SemiBold" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
                     <TextBlock x:Name="TxtSummary" FontSize="13" Foreground="{DynamicResource TextSecondary}"
                                TextWrapping="Wrap" VerticalAlignment="Center"/>
@@ -87,7 +89,7 @@
 
             <ProgressBar x:Name="PbTransfer" Grid.Row="3" Height="6" Margin="16,0,16,12"
                          Minimum="0" Maximum="100" Visibility="Collapsed"
-                         Foreground="{DynamicResource AccentBlue}" BorderThickness="0"/>
+                         Foreground="{DynamicResource AccentBlue}" Background="{DynamicResource CardBorderBrush}" BorderThickness="0"/>
 
             <Border Grid.Row="4" Style="{StaticResource LocalSendActionBar}">
                 <Grid>

@@ -116,17 +116,16 @@
                        Style="{StaticResource ValueStyle}"/>
 
             <Border Grid.Row="11" Grid.ColumnSpan="3" Style="{StaticResource SectionBandStyle}">
-                <!-- Green for what a day invites and red for what it warns off holds in every theme, so
-                     these two fills are the plugin's only literal colours. -->
-                <Border Background="#008000" Style="{StaticResource BadgeStyle}">
-                    <TextBlock x:Name="YiBadgeText" FontWeight="SemiBold" Foreground="White"/>
+                <!-- Theme-aware status badges keep the two meanings distinct without hardcoded fills. -->
+                <Border Background="{DynamicResource SuccessBadgeBackground}" BorderBrush="{DynamicResource SuccessBadgeBorderBrush}" BorderThickness="1" Style="{StaticResource BadgeStyle}">
+                    <TextBlock x:Name="YiBadgeText" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBadgeText}"/>
                 </Border>
             </Border>
             <TextBlock x:Name="YiText" Grid.Row="12" Grid.ColumnSpan="3" Style="{StaticResource ListStyle}"/>
 
             <Border Grid.Row="13" Grid.ColumnSpan="3" Style="{StaticResource SectionBandStyle}">
-                <Border Background="#FF0000" Style="{StaticResource BadgeStyle}">
-                    <TextBlock x:Name="JiBadgeText" FontWeight="SemiBold" Foreground="White"/>
+                <Border Background="{DynamicResource ErrorBackground}" BorderBrush="{DynamicResource ErrorBorderBrush}" BorderThickness="1" Style="{StaticResource BadgeStyle}">
+                    <TextBlock x:Name="JiBadgeText" FontWeight="SemiBold" Foreground="{DynamicResource ErrorBrush}"/>
                 </Border>
             </Border>
             <TextBlock x:Name="JiText" Grid.Row="14" Grid.ColumnSpan="3" Style="{StaticResource ListStyle}"/>

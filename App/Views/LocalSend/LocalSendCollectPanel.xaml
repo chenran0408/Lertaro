@@ -20,7 +20,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <Border Margin="0,0,0,12" Padding="2" HorizontalAlignment="Left" Style="{StaticResource LocalSendListSurface}">
+            <Border Margin="0,0,0,12" Padding="4" HorizontalAlignment="Left" Style="{StaticResource LocalSendListSurface}">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Content="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Settings_LocalSend_FilesOrFolders]}"
                                  IsChecked="{Binding IsFilesMode, Mode=OneWay}" Click="FilesMode_Click" Style="{StaticResource SegmentRadioButtonStyle}"/>
@@ -56,7 +56,7 @@
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ListBoxItem">
                                                 <Border x:Name="Row" Background="Transparent" CornerRadius="{DynamicResource CornerRadiusControl}"
-                                                        Padding="8,4" Margin="2,1">
+                                                        Padding="8,4" MinHeight="36" Margin="2,1">
                                                     <ContentPresenter/>
                                                 </Border>
                                                 <ControlTemplate.Triggers>
@@ -92,7 +92,7 @@
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                        <TextBlock Text="{Binding DisplayName}" ToolTip="{Binding Path}" FontSize="14"
+                                        <TextBlock Text="{Binding DisplayName}" ToolTip="{Binding Path}" FontSize="13"
                                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                     </DockPanel>
                                 </DataTemplate>

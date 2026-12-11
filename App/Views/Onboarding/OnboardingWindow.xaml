@@ -13,7 +13,7 @@
              BorderBrush="{Binding RelativeSource={RelativeSource Self}, Path=PanelBorderBrush}" BorderThickness="1">
     <!-- The card is the whole window: it never folds (Listary-style coexistence: while the
          search window is up, the code-behind docks this window beside it instead). -->
-    <Grid x:Name="ExpandedCard" Margin="22,16,22,20">
+    <Grid x:Name="ExpandedCard" Margin="24,16,24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -34,8 +34,8 @@
         </Grid>
 
         <!-- Demo + explanation. The keycap panel is where the ghost keystroke animation plays. -->
-        <StackPanel Grid.Row="1" Margin="0,14,0,0">
-            <TextBlock x:Name="StepTitle" FontSize="22" FontWeight="SemiBold"
+        <StackPanel Grid.Row="1" Margin="0,16,0,0">
+            <TextBlock x:Name="StepTitle" FontSize="20" FontWeight="SemiBold"
                        Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
             <TextBlock x:Name="StepBody" FontSize="14" Foreground="{DynamicResource TextSecondary}"
                        TextWrapping="Wrap" LineHeight="22" Margin="0,8,0,0"/>
@@ -43,8 +43,8 @@
         </StackPanel>
 
         <!-- The ask: what the user should do right now. -->
-        <Border Grid.Row="2" Margin="0,16,0,0" Padding="12,10"
-                CornerRadius="{StaticResource CornerRadiusControl}"
+        <Border Grid.Row="2" Margin="0,16,0,0" Padding="12,8"
+                CornerRadius="10"
                 Background="{DynamicResource CardBackground}"
                 BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
             <Border.Style>

@@ -33,17 +33,17 @@
                                 <RepeatButton Style="{StaticResource SliderTrackButton}" Command="Slider.DecreaseLarge" Background="{TemplateBinding Foreground}"/>
                             </Track.DecreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb Width="18" Height="18">
+                                <Thumb Width="16" Height="16">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
                                             <Grid>
-                                                <Ellipse Fill="{DynamicResource ControlBackground}" Stroke="{DynamicResource ControlBorderBrush}"/>
-                                                <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{DynamicResource AccentBlue}"/>
+                                                <Ellipse Fill="{DynamicResource ControlBackground}" Stroke="{DynamicResource ControlBorderBrush}" StrokeThickness="1"/>
+                                                <Ellipse x:Name="Dot" Width="7" Height="7" Fill="{DynamicResource AccentBlue}"/>
                                             </Grid>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Dot" Property="Width" Value="10"/>
-                                                    <Setter TargetName="Dot" Property="Height" Value="10"/>
+                                                    <Setter TargetName="Dot" Property="Width" Value="8"/>
+                                                    <Setter TargetName="Dot" Property="Height" Value="8"/>
                                                 </Trigger>
                                                 <Trigger Property="IsDragging" Value="True">
                                                     <Setter TargetName="Dot" Property="Width" Value="6"/>

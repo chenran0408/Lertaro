@@ -8,16 +8,17 @@
 
     <Style x:Key="LocalSendActionBar" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource ContentBg}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="0,1,0,0"/>
-        <Setter Property="Padding" Value="16,10"/>
+        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusWindowBottom}"/>
+        <Setter Property="Padding" Value="16,12"/>
     </Style>
 
     <Style x:Key="LocalSendListSurface" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource ControlBackground}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource CornerRadiusControl}"/>
+        <Setter Property="CornerRadius" Value="10"/>
     </Style>
 
     <Style x:Key="LocalSendSelectableRow" TargetType="ListBoxItem">
@@ -26,7 +27,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Row" Margin="2,1" Padding="8,6" Background="Transparent"
+                    <Border x:Name="Row" Margin="2,1" Padding="8,4" MinHeight="36" Background="Transparent"
                             CornerRadius="{DynamicResource CornerRadiusControl}">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -168,7 +169,7 @@
                 <ControlTemplate TargetType="ListBoxItem">
                     <Grid>
                         <Rectangle Width="3" HorizontalAlignment="Left" RadiusX="1.5" RadiusY="1.5" Fill="Transparent" Margin="2,4"/>
-                        <Border Background="Transparent" CornerRadius="5" Padding="8,6" Margin="2,1">
+                    <Border Background="Transparent" CornerRadius="{DynamicResource CornerRadiusControl}" Padding="8,4" MinHeight="36" Margin="2,1">
                             <ContentPresenter/>
                         </Border>
                     </Grid>
@@ -192,7 +193,7 @@
                     </TextBlock.Style>
                 </TextBlock>
             </Grid>
-            <ProgressBar Grid.Row="1" Value="{Binding ProgressPercentage}" Minimum="0" Maximum="100" Height="4" Margin="0,5,0,1" Foreground="{DynamicResource AccentBlue}" Background="{DynamicResource ControlBorderBrush}" BorderThickness="0">
+            <ProgressBar Grid.Row="1" Value="{Binding ProgressPercentage}" Minimum="0" Maximum="100" Height="4" Margin="0,4,0,0" Foreground="{DynamicResource AccentBlue}" Background="{DynamicResource CardBorderBrush}" BorderThickness="0">
                 <ProgressBar.Style><Style TargetType="ProgressBar"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ShowProgress}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></ProgressBar.Style>
             </ProgressBar>
         </Grid>

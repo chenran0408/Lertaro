@@ -21,7 +21,7 @@
         <!-- Main card - inverted layout: results on top, search box at bottom -->
         <!-- These named transparent layout wrappers preserve the card's anchor and sizing behavior. The
              GlassWindow/LiquidGlassSurface now provide the single visible glass contour and clipping. -->
-        <Border x:Name="MainBorder" Margin="12" Background="Transparent" BorderThickness="0"
+        <Border x:Name="MainBorder" Margin="8" Background="Transparent" BorderThickness="0"
                 VerticalAlignment="Bottom">
             <Border x:Name="ClippingBorder">
                 <Grid>
@@ -41,7 +41,7 @@
                          result rows, so the complete path can be displayed across as many wrapped lines as
                          it needs. -->
                     <Border x:Name="PathPreviewBorder" Grid.Row="0" Background="{DynamicResource HeaderBg}"
-                            BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1"
+                            BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1"
                             CornerRadius="{StaticResource CornerRadiusWindowTop}"
                             Padding="14,8,14,8"
                             Visibility="Collapsed">
@@ -67,8 +67,8 @@
 
                     </Grid>
                     <!-- 3. Separator -->
-                    <Rectangle x:Name="ResultsSeparator" Grid.Row="2" Height="1" Fill="{DynamicResource BorderColor}"
-                               Margin="12,0,12,0"
+                    <Rectangle x:Name="ResultsSeparator" Grid.Row="2" Height="1" Fill="{DynamicResource SeparatorBrush}"
+                               Margin="4,6,4,2"
                                Visibility="{Binding ResultsSeparatorVisibility}"/>
                     <!-- 4. Search Box (Bottom Anchored) -->
                     <Border x:Name="SearchBoxBorder" Grid.Row="3" Style="{StaticResource SearchFieldChrome}"

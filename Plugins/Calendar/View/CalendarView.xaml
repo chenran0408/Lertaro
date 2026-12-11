@@ -117,7 +117,7 @@
                                                 Margin="1,-2,1,-2"
                                                 Visibility="Collapsed"/>
                                         <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="30">
-                                            <Rectangle Width="28" Height="28" RadiusX="3" RadiusY="3"
+                                            <Ellipse Width="28" Height="28"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                                      Fill="{DynamicResource AccentBlue}"
                                                      Visibility="{Binding IsToday, Converter={StaticResource BoolToVis}}"/>

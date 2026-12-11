@@ -44,8 +44,9 @@
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <TextBlock FontSize="14"
-                       Foreground="{DynamicResource AccentBlue}"
+                <TextBlock FontSize="11.5" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondary}"
+                       Margin="2,4,0,2"
                        VerticalAlignment="Center"
                        Text="{Binding Name}"/>
             </Border>

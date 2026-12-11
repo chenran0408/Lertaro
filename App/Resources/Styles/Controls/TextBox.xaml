@@ -7,7 +7,7 @@
     <!-- Shared TextBox chrome: replace the platform template's system-colored focus border with
          theme-owned control chrome while retaining WPF's normal text editing behavior. -->
     <Style x:Key="ThemedTextBox" TargetType="TextBox">
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13"/>
         <Setter Property="Background" Value="{DynamicResource ControlBackground}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
@@ -41,6 +41,7 @@
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="TextBoxBorder" Property="BorderBrush" Value="{DynamicResource AccentColor}"/>
+                            <Setter TargetName="TextBoxBorder" Property="BorderThickness" Value="1.5"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="TextBoxBorder" Property="Background" Value="{DynamicResource ControlDisabledBackground}"/>
@@ -80,7 +81,7 @@
     <Style x:Key="SettingsTextBox" TargetType="TextBox" BasedOn="{StaticResource ThemedTextBox}">
         <Setter Property="Height" Value="30"/>
         <Setter Property="Padding" Value="8,0"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
 </ResourceDictionary>

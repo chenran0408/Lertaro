@@ -135,11 +135,11 @@
                                 </ListBox.ItemsPanel>
                                 <ListBoxItem Tag="Light" AutomationProperties.Name="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Appearance_ModeLight]}">
                                     <StackPanel>
-                                        <Border CornerRadius="6" Height="52" BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}" Background="#FFFFFF">
+                                        <Border CornerRadius="6" Height="52" BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}" Background="{DynamicResource ControlBackground}">
                                             <Border CornerRadius="14" Width="28" Height="28" HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center" Background="#FFFFFF">
+                                                    VerticalAlignment="Center" Background="{DynamicResource ControlBackground}">
                                                 <TextBlock Text="&#xE706;" FontFamily="{DynamicResource AppIconFontFamily}"
-                                                           FontSize="18" Foreground="#24354B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                           FontSize="18" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                         </Border>
                                         <TextBlock Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Appearance_ModeLight]}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,7,0,0"/>
@@ -147,11 +147,11 @@
                                 </ListBoxItem>
                                 <ListBoxItem Tag="Dark" AutomationProperties.Name="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Appearance_ModeDark]}">
                                     <StackPanel>
-                                        <Border CornerRadius="6" Height="52" BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}" Background="#1E1E1E">
+                                        <Border CornerRadius="6" Height="52" BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}" Background="{DynamicResource ContentBg}">
                                             <Border CornerRadius="14" Width="28" Height="28" HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center" Background="#1E1E1E">
+                                                    VerticalAlignment="Center" Background="{DynamicResource ContentBg}">
                                                 <TextBlock Text="&#xE708;" FontFamily="{DynamicResource AppIconFontFamily}"
-                                                           FontSize="18" Foreground="#D1E1FF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                           FontSize="18" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                         </Border>
                                         <TextBlock Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Appearance_ModeDark]}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,7,0,0"/>
@@ -159,18 +159,11 @@
                                 </ListBoxItem>
                                 <ListBoxItem Tag="FollowSystem" AutomationProperties.Name="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Appearance_ModeFollowSystem]}">
                                     <StackPanel>
-                                        <Border CornerRadius="6" Height="52" BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}">
-                                            <Border.Background>
-                                                <!-- Fixed light and dark samples used in every active theme. -->
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="#FFFFFF" Offset="0.49"/>
-                                                    <GradientStop Color="#1E1E1E" Offset="0.50"/>
-                                                </LinearGradientBrush>
-                                            </Border.Background>
+                                        <Border CornerRadius="6" Height="52" BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}" Background="{DynamicResource SettingsCardBackground}">
                                             <Border CornerRadius="14" Width="28" Height="28" HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center" Background="#1E1E1E">
+                                                    VerticalAlignment="Center" Background="{DynamicResource ContentBg}">
                                                 <TextBlock Text="&#xE895;" FontFamily="{DynamicResource AppIconFontFamily}"
-                                                           FontSize="18" Foreground="#D1E1FF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                           FontSize="18" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                         </Border>
                                         <TextBlock Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Appearance_ModeFollowSystem]}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,7,0,0"/>

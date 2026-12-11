@@ -59,8 +59,8 @@
         <surface:BackgroundSurface UseTransparentBase="True" />
 
 
-    <!-- the shell glass owns the panel fill, edge, shadow, and corner clip; this border only hosts the card content. -->
-    <Border x:Name="Surface" Background="Transparent">
+    <Border x:Name="Surface" Background="Transparent" CornerRadius="{StaticResource CornerRadiusWindow}"
+            BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="3"/>
@@ -78,7 +78,7 @@
 
                 <!-- Title bar. Dragging moves this card for as long as it lives and nothing longer. -->
                 <Border Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-                    <Grid Margin="12,10,8,6">
+                    <Grid Margin="12,8,8,4">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
@@ -95,7 +95,7 @@
                                    Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type appWindow:AppWindow}}, Path=SecondaryForegroundBrush}"
                                    TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="TxtTitle" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
-                                   FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,4,0"
+                                   FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,4,0"
                                    MaxHeight="40" LineHeight="20" LineStackingStrategy="BlockLineHeight"
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
@@ -117,8 +117,8 @@
                 <ScrollViewer x:Name="BodyScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Margin="38,0,8,12" Padding="0,0,4,0"
                               IsDeferredScrollingEnabled="False" CanContentScroll="False">
-                    <TextBlock x:Name="TxtBody" FontSize="14" TextWrapping="Wrap"
-                               LineHeight="18.2" LineStackingStrategy="BlockLineHeight"
+                    <TextBlock x:Name="TxtBody" FontSize="13" TextWrapping="Wrap"
+                               LineHeight="20" LineStackingStrategy="BlockLineHeight"
                                MouseLeftButtonUp="Body_MouseLeftButtonUp"/>
                 </ScrollViewer>
             </Grid>
@@ -127,7 +127,7 @@
                  from one that has merely been sitting there. Last child so it paints over the content, no fill so
                  it cannot catch a click meant for the body. Its corner radius follows the the shell glass window clip. -->
             <Border x:Name="ArrivalRim" Grid.ColumnSpan="2" Opacity="0" IsHitTestVisible="False"
-                    BorderThickness="2" BorderBrush="{DynamicResource AccentBlue}"
+                    BorderThickness="1" BorderBrush="{DynamicResource AccentBlue}"
                     Margin="-1" CornerRadius="{Binding PanelCornerRadius, RelativeSource={RelativeSource AncestorType={x:Type appWindow:AppWindow}}}"/>
         </Grid>
     </Border>

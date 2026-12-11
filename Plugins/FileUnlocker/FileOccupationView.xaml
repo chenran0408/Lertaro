@@ -14,8 +14,8 @@
         <TextBlock x:Name="StatusText" AutomationProperties.LiveSetting="Polite" Grid.Row="1" Margin="0,8,0,8" TextWrapping="Wrap"
                    Foreground="{DynamicResource TextSecondary}"/>
         <Grid Grid.Row="2">
-            <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
-                    Background="{DynamicResource ControlBackground}">
+            <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
+                    Background="{DynamicResource CardBackground}" CornerRadius="6">
                 <ListView x:Name="ProcessList" ItemContainerStyle="{DynamicResource PluginListViewItemStyle}"
                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           ScrollViewer.VerticalScrollBarVisibility="Auto"

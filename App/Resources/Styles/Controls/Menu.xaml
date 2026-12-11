@@ -12,7 +12,7 @@
         <Setter Property="Background" Value="{DynamicResource MenuBackground}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource MenuBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="6"/>
+        <Setter Property="Padding" Value="6,5"/>
         <Setter Property="Grid.IsSharedSizeScope" Value="True"/>
         <Setter Property="HasDropShadow" Value="True"/>
         <Setter Property="Template">
@@ -39,7 +39,7 @@
         <Setter Property="Height" Value="{x:Static services:UiMetrics.MenuItemHeight}"/>
         <Setter Property="Foreground" Value="{DynamicResource MenuText}"/>
         
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusRing}"/>
         <Setter Property="Template">
@@ -52,9 +52,9 @@
                              since animating that shared brush's Color would mutate it for every other
                              menu item using it too. AccentBar's Fill likewise stays permanently
                              AccentBarColor with only its Opacity toggling. -->
-                        <Rectangle x:Name="AccentBar" Width="3" HorizontalAlignment="Left"
-                                   RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBarColor}" Opacity="0"
-                                   Margin="5,6,0,6" Panel.ZIndex="1" IsHitTestVisible="False"/>
+                        <Rectangle x:Name="AccentBar" Width="2.5" HorizontalAlignment="Left"
+                                   RadiusX="1.25" RadiusY="1.25" Fill="{DynamicResource AccentBarColor}" Opacity="0"
+                                   Margin="6,6,0,6" Panel.ZIndex="1" IsHitTestVisible="False"/>
                         <Border x:Name="HighlightOverlay" CornerRadius="{StaticResource CornerRadiusControl}"
                                 Background="{DynamicResource HoverBackground}" Margin="2,1" Opacity="0"/>
                         <Border x:Name="Bg" CornerRadius="{StaticResource CornerRadiusControl}" Background="Transparent" Margin="2,1">
@@ -74,7 +74,7 @@
                                     </ContentPresenter.Resources>
                                 </ContentPresenter>
                                 <!-- Text area -->
-                                <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" Margin="8,0,16,0" VerticalAlignment="Center"/>
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" Margin="8,0,12,0" VerticalAlignment="Center"/>
                                 <!-- Submenu Arrow indicator -->
                                 <TextBlock x:Name="Arrow"
                                            Grid.Column="2"
@@ -91,7 +91,7 @@
                                            Foreground="{DynamicResource TextSecondary}"
                                            Margin="16,0,12,0"
                                            VerticalAlignment="Center"
-                                           FontSize="12"/>
+                                           FontSize="11.5"/>
                             </Grid>
                         </Border>
 

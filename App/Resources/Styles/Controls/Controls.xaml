@@ -98,7 +98,7 @@
         </Style.Resources>
         <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Padding" Value="8,0,0,0"/>
@@ -113,7 +113,7 @@
                         <Grid Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center">
                             <Border x:Name="Border" 
                                     Width="16" Height="16"
-                                    CornerRadius="3" 
+                                    CornerRadius="4"
                                     Background="{DynamicResource ControlBackground}" 
                                     BorderBrush="{DynamicResource ControlBorderBrush}" 
                                     BorderThickness="1"/>
@@ -165,7 +165,7 @@
         </Style.Resources>
         <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Padding" Value="8,0,0,0"/>

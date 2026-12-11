@@ -22,7 +22,7 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <DockPanel Margin="0,0,0,8">
-                <TextBlock DockPanel.Dock="Right" Text="{Binding SpeedText}" FontSize="12" Foreground="{DynamicResource AccentBlue}"
+                <TextBlock DockPanel.Dock="Right" Text="{Binding SpeedText}" FontSize="12" Foreground="{DynamicResource TextSecondary}"
                            FontWeight="SemiBold" Margin="8,0,0,0"/>
                 <TextBlock Text="{Binding ConfirmedCounterText}" FontSize="13" Foreground="{DynamicResource TextSecondary}"/>
             </DockPanel>
@@ -37,8 +37,10 @@
         </Grid>
         <Border Grid.Row="1" Style="{StaticResource LocalSendActionBar}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="{Binding ActionText, RelativeSource={RelativeSource AncestorType={x:Type local:LocalSendSendProgressPanel}}}"
+                        Click="Action_Click" Style="{StaticResource SettingsButton}"/>
                 <Button x:Name="RetryFailedButton" Content="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[LocalSend_RetryFailed]}"
-                        Click="Retry_Click" Margin="0,0,8,0">
+                        Click="Retry_Click">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource PrimarySettingsButton}">
                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -50,8 +52,6 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Content="{Binding ActionText, RelativeSource={RelativeSource AncestorType={x:Type local:LocalSendSendProgressPanel}}}"
-                    Click="Action_Click" Style="{StaticResource SettingsButton}"/>
             </StackPanel>
         </Border>
     </Grid>

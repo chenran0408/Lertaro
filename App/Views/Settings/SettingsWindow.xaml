@@ -36,7 +36,7 @@
             SnapsToDevicePixels="True">
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="44"/>
+                    <RowDefinition Height="48"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="52"/>
                 </Grid.RowDefinitions>
@@ -264,7 +264,7 @@
                     <!-- AdornerDecorator: this custom-chrome window (WindowStyle="None") has no default
                          Window template to supply one, and the search result highlight flash (see
                          SettingsSearchHighlight) needs an AdornerLayer somewhere above the settings pages. -->
-                    <AdornerDecorator Grid.Column="1" Margin="24,20,24,16">
+                    <AdornerDecorator Grid.Column="1" Margin="24,20,24,20">
                     <!-- Pages are constructed lazily in code-behind (see SettingsWindow's PageXxx
                          properties) and added to this host on first visit, instead of being declared
                          here (issue #186): eagerly realizing every settings page's full visual tree up

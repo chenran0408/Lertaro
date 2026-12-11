@@ -24,12 +24,10 @@
         <surface:BackgroundSurface UseTransparentBase="True" />
 
 
-    <!-- The material, edge, shadow, and corner clip are painted by the shell glass; the text stays clear so the
-         optical backdrop remains visible. -->
-    <Border x:Name="Surface" Height="36" Padding="12,0" Background="Transparent"
-            BorderThickness="0">
+    <Border x:Name="Surface" Height="36" Padding="16,0" Background="Transparent"
+            CornerRadius="{StaticResource CornerRadiusWindow}" BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1">
         <TextBlock x:Name="Line"
-                   FontSize="14"
+                   FontSize="13"
                    VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis"/>
     </Border>

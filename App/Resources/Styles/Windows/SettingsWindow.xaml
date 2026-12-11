@@ -14,16 +14,15 @@
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="SettingsSectionTitle" TargetType="TextBlock">
-        
-        <Setter Property="FontSize" Value="22"/>
+        <Setter Property="FontSize" Value="20"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-        <Setter Property="Margin" Value="0,0,0,6"/>
+        <Setter Property="Margin" Value="0,0,0,8"/>
     </Style>
 
     <Style x:Key="SettingsHintText" TargetType="TextBlock">
 
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="12"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
@@ -33,7 +32,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="10"/>
-        <Setter Property="Padding" Value="18,16"/>
+        <Setter Property="Padding" Value="16"/>
         <Setter Property="Margin" Value="0,12,0,0"/>
     </Style>
 
@@ -41,31 +40,32 @@
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="{DynamicResource SettingsRowBorderBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
-        <Setter Property="Padding" Value="0,11"/>
+        <Setter Property="MinHeight" Value="40"/>
+        <Setter Property="Padding" Value="0,10"/>
     </Style>
 
     <Style x:Key="SettingsGroupTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="15"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-        <Setter Property="Margin" Value="0,20,0,10"/>
-    </Style>
-
-    <Style x:Key="SettingsSubHeading" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-        <Setter Property="Margin" Value="0,14,0,8"/>
+        <Setter Property="Margin" Value="0,16,0,8"/>
+    </Style>
+
+    <Style x:Key="SettingsSubHeading" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        <Setter Property="Margin" Value="0,12,0,8"/>
     </Style>
 
     <Style x:Key="SettingsGroupDivider" TargetType="Border">
         <Setter Property="Height" Value="1"/>
         <Setter Property="Background" Value="{DynamicResource SettingsRowBorderBrush}"/>
-        <Setter Property="Margin" Value="0,10,0,0"/>
+        <Setter Property="Margin" Value="0,8,0,0"/>
     </Style>
 
     <Style x:Key="SettingsCategoryNavigation" TargetType="ListBox">
-        <Setter Property="Margin" Value="0,8,0,6"/>
+        <Setter Property="Margin" Value="0,8,0,4"/>
         <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Contained"/>
         <Setter Property="ItemsPanel">
             <Setter.Value>
@@ -81,13 +81,13 @@
             <Setter.Value>
                 <Style TargetType="ListBoxItem">
                     <Setter Property="Margin" Value="0,0,6,4"/>
-                    <Setter Property="Padding" Value="12,7"/>
+                    <Setter Property="Padding" Value="12,6"/>
                     <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
                     <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusRing}"/>
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Pill" CornerRadius="7" Padding="{TemplateBinding Padding}" Background="Transparent">
+                                <Border x:Name="Pill" CornerRadius="{StaticResource CornerRadiusControl}" Padding="{TemplateBinding Padding}" Background="Transparent">
                                     <ContentPresenter/>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -135,7 +135,7 @@
     </Style>
 
     <Style x:Key="TabUnderlineStyle" TargetType="Border">
-        <Setter Property="Height" Value="2"/>
+        <Setter Property="Height" Value="1"/>
         <Setter Property="Background" Value="{DynamicResource AccentBlue}"/>
         <Setter Property="Margin" Value="0,-2,0,0"/>
         <Setter Property="Visibility" Value="Collapsed"/>

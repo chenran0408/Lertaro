@@ -5,7 +5,7 @@
         Title="Lertaro"
         Width="460" MinHeight="180" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource ContentBg}" AllowsTransparency="False"
-        WindowStyle="None"
+        WindowStyle="None" UseLayoutRounding="True"
         BorderBrush="{Binding RelativeSource={RelativeSource Self}, Path=PanelBorderBrush}" BorderThickness="1"
         ResizeMode="NoResize"
         TextElement.Foreground="{Binding RelativeSource={RelativeSource Self}, Path=ForegroundBrush}"
@@ -31,7 +31,8 @@
             </Grid.RowDefinitions>
 
             <!-- Title Bar -->
-            <Border Grid.Row="0" Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1"
+            <Border Grid.Row="0" Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1"
+                    CornerRadius="{StaticResource CornerRadiusWindowTop}"
                     MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,12,0">
@@ -57,8 +58,8 @@
                               Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=ForegroundBrush}"/>
 
             <!-- Buttons -->
-            <Border Grid.Row="3" Background="{DynamicResource StatusBarBg}" BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="0,1,0,0" Padding="12,8,16,8">
+            <Border Grid.Row="3" Background="{DynamicResource StatusBarBg}" BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="0,1,0,0" CornerRadius="{StaticResource CornerRadiusWindowBottom}" Padding="16,12">
                 <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button x:Name="BtnClose" Style="{StaticResource SettingsButton}" Click="BtnClose_Click" IsCancel="True"/>
                     <Button x:Name="BtnSecondary" Style="{StaticResource SettingsButton}" Click="BtnSecondary_Click" Visibility="Collapsed"/>

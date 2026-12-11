@@ -68,14 +68,14 @@
                         </TextBlock>
                         
                         <!-- Error icon (when not loading and error is visible) -->
-                        <Border Width="42" Height="42" CornerRadius="21" Background="{DynamicResource ErrorBackground}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource ErrorBackground}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                 Visibility="{Binding Service.ErrorIconVisibility}">
                             <TextBlock Text="&#xE7BA;" FontFamily="{DynamicResource AppIconFontFamily}"
                                        Foreground="{DynamicResource ErrorBrush}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         
                         <!-- Normal Checkmark (when not loading and error is collapsed) -->
-                        <Border Width="42" Height="42" CornerRadius="21" Background="{DynamicResource SuccessBadgeBackground}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource SuccessBadgeBackground}" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="Visibility" Value="Collapsed"/>

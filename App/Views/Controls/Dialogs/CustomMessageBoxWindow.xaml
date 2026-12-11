@@ -5,7 +5,7 @@
         Title="Lertaro"
         Width="460" MinHeight="180" SizeToContent="Height"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource ContentBg}" AllowsTransparency="False"
-        WindowStyle="None"
+        WindowStyle="None" UseLayoutRounding="True"
         BorderBrush="{Binding RelativeSource={RelativeSource Self}, Path=PanelBorderBrush}" BorderThickness="1"
         ResizeMode="NoResize"
         TextElement.Foreground="{Binding RelativeSource={RelativeSource Self}, Path=ForegroundBrush}"
@@ -32,7 +32,8 @@
                 </Grid.RowDefinitions>
 
                 <!-- Title Bar -->
-                <Border Grid.Row="0" Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1"
+                <Border Grid.Row="0" Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1"
+                        CornerRadius="{StaticResource CornerRadiusWindowTop}"
                         MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                     <Grid>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,12,0">
@@ -60,7 +61,7 @@
                     <!-- Message Text: scrolls instead of growing the window past the screen for long
                          content (e.g. an update-check exception's full stack trace). -->
                     <ScrollViewer Grid.Column="1" MaxHeight="400" VerticalScrollBarVisibility="Auto"
-                                  VerticalAlignment="Center" Margin="14,0,0,0">
+                                  VerticalAlignment="Center" Margin="16,0,0,0">
                         <TextBlock x:Name="TxtMessage"
                                    TextWrapping="Wrap" FontSize="14" LineHeight="22"
                                    Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=ForegroundBrush}"/>
@@ -68,8 +69,8 @@
                 </Grid>
 
                 <!-- Button Bar -->
-                <Border Grid.Row="2" Background="{DynamicResource StatusBarBg}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0"
-                        Padding="12,8,16,8">
+                <Border Grid.Row="2" Background="{DynamicResource StatusBarBg}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0"
+                        CornerRadius="{StaticResource CornerRadiusWindowBottom}" Padding="16,12">
                         <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Button x:Name="BtnCancel" Style="{StaticResource SettingsButton}"
                                     Content="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Common_Cancel]}"

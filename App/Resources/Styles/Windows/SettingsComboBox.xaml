@@ -2,8 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Style x:Key="SettingsComboBoxItem" TargetType="ComboBoxItem">
-        <Setter Property="Height" Value="32"/>
-        <Setter Property="Padding" Value="10,0"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Padding" Value="12,0"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
 
@@ -115,7 +115,7 @@
                                     Background="{DynamicResource MenuBackground}"
                                     BorderBrush="{DynamicResource MenuBorderBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="{StaticResource CornerRadiusControl}"
+                                    CornerRadius="8"
                                     SnapsToDevicePixels="True">
                                 <ScrollViewer MaxHeight="180" Padding="4">
                                     <ItemsPresenter/>

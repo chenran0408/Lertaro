@@ -153,7 +153,7 @@
                              above it, so the block reads as belonging to the row rather than to the list.
                              A plugin source keeps only the display switch: what it shows is its own
                              decision, so it has no folder, no kind, no filter and no cap to offer. -->
-                        <Border Margin="18,8,0,6" Padding="10" CornerRadius="8"
+                        <Border Margin="18,8,0,6" Padding="10" CornerRadius="10"
                                 Background="{DynamicResource ControlBackground}">
                             <Border.Style>
                                 <Style TargetType="Border">
