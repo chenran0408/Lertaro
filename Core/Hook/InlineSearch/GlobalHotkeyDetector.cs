@@ -39,6 +39,7 @@ public sealed class GlobalHotkeyDetector
     {
         _repeated = !_pressedKeys.Add(vkCode);
         _modifierKeyState.OnKeyDown(vkCode);
+        CancelTapsForOtherKey(vkCode);
         if (!_repeated)
         {
             foreach (var detector in _doubleTapDetectors.Values)
@@ -46,10 +47,41 @@ public sealed class GlobalHotkeyDetector
         }
     }
 
-    // Secure-desktop transitions can hide a modifier key-up from the low-level hook; refresh the
-    // hook-owned snapshot before processing the next key event.
-    internal void SynchronizeModifierState() => _modifierKeyState.Synchronize(vkCode =>
-        (KeyboardNativeMethods.GetAsyncKeyState(vkCode) & 0x8000) != 0);
+    // Refresh chord state before applying the incoming event.
+    internal void SynchronizeModifierState(int vkCode, uint time, bool isKeyUp, Func<int, bool> isKeyDown)
+    {
+        _modifierKeyState.Synchronize(isKeyDown);
+        if (!isKeyUp && IsDoubleTapKey(vkCode))
+        {
+            _toggleWindowTapDetector.SynchronizeForKeyDown(time, isKeyDown);
+            _quickSwitchTapDetector.SynchronizeForKeyDown(time, isKeyDown);
+        }
+    }
+
+    private static bool IsTapKey(int vkCode, string hotkey) =>
+        HotkeyStringFormat.IsBareModifier(hotkey, out var modifier) && KeyboardUtils.IsModifierKey(vkCode, modifier);
+
+    internal bool IsDoubleTapKey(int vkCode) => IsTapKey(vkCode, _settings.Hotkeys.ToggleWindowHotkey)
+        || IsTapKey(vkCode, _settings.Hotkeys.QuickSwitchHotkey);
+
+    private void CancelTapsForOtherKey(int vkCode)
+    {
+        if (ModifierKeyState.IsIgnoredForDoubleTap(vkCode)) return;
+        if (!IsTapKey(vkCode, _settings.Hotkeys.ToggleWindowHotkey)) _toggleWindowTapDetector.ResetOnOtherKey();
+        if (!IsTapKey(vkCode, _settings.Hotkeys.QuickSwitchHotkey)) _quickSwitchTapDetector.ResetOnOtherKey();
+    }
+
+    internal void CancelDoubleTaps()
+    {
+        _toggleWindowTapDetector.ResetOnOtherKey();
+        _quickSwitchTapDetector.ResetOnOtherKey();
+    }
+
+    internal void ResetDoubleTaps()
+    {
+        _toggleWindowTapDetector.Reset();
+        _quickSwitchTapDetector.Reset();
+    }
 
     internal bool HasControlAltOrWindowsDown => _modifierKeyState.HasControlAltOrWindowsDown;
 
@@ -59,26 +91,16 @@ public sealed class GlobalHotkeyDetector
     internal bool CheckModifiersMatchOnly(string expectedModifier) =>
         KeyboardUtils.CheckModifiersMatch(expectedModifier, _modifierKeyState, "CONTROL");
 
-    /// <summary>Call on WM_KEYUP / WM_SYSKEYUP to reset the "was released" flags.</summary>
+    /// <summary>Update state before checking release-triggered hotkeys.</summary>
     public void OnKeyUp(int vkCode)
     {
         _pressedKeys.Remove(vkCode);
         _modifierKeyState.OnKeyUp(vkCode);
         foreach (var detector in _doubleTapDetectors.Values) detector.OnKeyUp(vkCode);
-        if (HotkeyStringFormat.IsBareModifier(_settings.Hotkeys.ToggleWindowHotkey, out var toggleModifier) &&
-            KeyboardUtils.IsModifierKey(vkCode, toggleModifier))
-        {
-            _toggleWindowTapDetector.OnModifierKeyUp();
-        }
-
-        if (HotkeyStringFormat.IsBareModifier(_settings.Hotkeys.QuickSwitchHotkey, out var quickSwitchModifier) &&
-            KeyboardUtils.IsModifierKey(vkCode, quickSwitchModifier))
-        {
-            _quickSwitchTapDetector.OnModifierKeyUp();
-        }
+        CancelTapsForOtherKey(vkCode);
     }
 
-    public bool CheckToggleWindowHotkey(int vkCode, uint time, out bool consumeKey, Action? onDoubleCtrl)
+    public bool CheckToggleWindowHotkey(int vkCode, uint time, out bool consumeKey, Action? onDoubleCtrl, bool isKeyUp = false)
     {
         consumeKey = false;
         var triggered = false;
@@ -86,12 +108,16 @@ public sealed class GlobalHotkeyDetector
         {
             if (KeyboardUtils.IsModifierKey(vkCode, clickModifier))
             {
-                triggered = _toggleWindowTapDetector.OnModifierKeyDown(vkCode, time);
+                triggered = CheckModifierTap(_toggleWindowTapDetector, vkCode, time, isKeyUp);
             }
-            else
+            else if (!ModifierKeyState.IsIgnoredForDoubleTap(vkCode))
             {
                 _toggleWindowTapDetector.ResetOnOtherKey();
             }
+        }
+        else if (isKeyUp)
+        {
+            return false;
         }
         else if (HotkeyStringFormat.IsDoubleTap(_settings.Hotkeys.ToggleWindowHotkey, out _))
         {
@@ -106,6 +132,7 @@ public sealed class GlobalHotkeyDetector
             {
                 if (CheckModifiersMatch(modifier))
                 {
+                    CancelDoubleTaps();
                     triggered = true;
                     consumeKey = true;
                 }
@@ -222,6 +249,7 @@ public sealed class GlobalHotkeyDetector
     {
         MatchedQuickPanelRuleId = FindQuickPanelRule(vkCode, time)?.Id;
         consumeKey = MatchedQuickPanelRuleId != null;
+        if (consumeKey) CancelDoubleTaps();
         return consumeKey;
     }
 
@@ -239,6 +267,7 @@ public sealed class GlobalHotkeyDetector
         var targetVk = KeyboardUtils.GetKeyVirtualCode(key);
         if (targetVk == 0 || vkCode != targetVk || !CheckModifiersMatch(modifier)) return false;
 
+        CancelDoubleTaps();
         consumeKey = true;
         return true;
     }
@@ -328,22 +357,23 @@ public sealed class GlobalHotkeyDetector
         }
     }
 
-    public bool CheckAndHandleQuickSwitch(int vkCode, uint time, out bool consumeKey)
+    public bool CheckAndHandleQuickSwitch(int vkCode, uint time, out bool consumeKey, bool isKeyUp = false)
     {
         consumeKey = false;
         var triggered = false;
-        if (HotkeyStringFormat.IsBareModifier(_settings.Hotkeys.QuickSwitchHotkey, out var clickModifier))
+        var isBareModifier = HotkeyStringFormat.IsBareModifier(_settings.Hotkeys.QuickSwitchHotkey, out var clickModifier);
+        if (isBareModifier)
         {
             if (KeyboardUtils.IsModifierKey(vkCode, clickModifier))
             {
-                triggered = _quickSwitchTapDetector.OnModifierKeyDown(vkCode, time);
+                triggered = CheckModifierTap(_quickSwitchTapDetector, vkCode, time, isKeyUp);
             }
-            else
+            else if (!ModifierKeyState.IsIgnoredForDoubleTap(vkCode))
             {
                 _quickSwitchTapDetector.ResetOnOtherKey();
             }
         }
-        else
+        else if (!isKeyUp)
         {
             if (HotkeyStringFormat.IsDoubleTap(_settings.Hotkeys.QuickSwitchHotkey, out _))
             {
@@ -356,12 +386,23 @@ public sealed class GlobalHotkeyDetector
             {
                 if (CheckModifiersMatch(modifier))
                 {
+                    CancelDoubleTaps();
                     triggered = true;
                 }
             }
         }
 
-        return TryHandleQuickSwitchNavigation(triggered, out consumeKey);
+        var handled = TryHandleQuickSwitchNavigation(triggered, out consumeKey);
+        if (isBareModifier) consumeKey = false;
+        return handled;
+    }
+
+    private bool CheckModifierTap(ModifierDoubleTapDetector detector, int vkCode, uint time, bool isKeyUp)
+    {
+        if (isKeyUp) return detector.OnModifierKeyUp(vkCode, time);
+        detector.OnModifierKeyDown(vkCode, time);
+        if (_modifierKeyState.HasOtherKeyDown(vkCode)) detector.ResetOnOtherKey();
+        return false;
     }
 
     // Quick Switch's trigger doesn't just toggle a window like the other hotkey does -- it re-navigates

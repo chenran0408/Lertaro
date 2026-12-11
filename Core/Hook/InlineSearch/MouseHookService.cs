@@ -89,6 +89,7 @@ public class MouseHookService : IDisposable
     // click-outside-closes-menu wiring) -- carries the raw hook timestamp so KeyboardHookService can
     // measure real elapsed time against a keystroke's own timestamp, not our processing latency.
     public event Action<uint>? OnRightButtonDown;
+    public event Action? OnMouseButtonOrWheel;
 
     private readonly QuickPanelMouseGestureHook? _panelGestures;
     internal event Action<nint, string>? OnQuickPanelMouseGesture;
@@ -152,6 +153,7 @@ public class MouseHookService : IDisposable
         {
             if (nCode >= 0)
             {
+                NotifyButtonOrWheel((int)wParam);
                 var hookStruct = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
                 if (_panelGestures != null && hookStruct.dwExtraInfo != (nint)QuickPanelMouseGestureHook.ReplayMarker
                     && _panelGestures.Process((int)wParam, hookStruct.pt.x, hookStruct.pt.y, hookStruct.time, hookStruct.mouseData)) return (nint)1;
@@ -194,4 +196,10 @@ public class MouseHookService : IDisposable
     }
 
     public void Dispose() => Stop();
+
+    internal void NotifyButtonOrWheel(int message)
+    {
+        // Button down/up (including X buttons), vertical wheel, and horizontal wheel. Motion is harmless.
+        if (message is >= 0x0201 and <= 0x020E) OnMouseButtonOrWheel?.Invoke();
+    }
 }

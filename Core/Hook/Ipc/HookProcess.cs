@@ -432,6 +432,7 @@ public sealed class HookProcess : IDisposable
                 _ipcServer.SendMessage(new IpcMessage { Id = IpcMessageId.QuickPanelWakeRule, Hwnd = root.ToInt64(), StringVal1 = id });
             };
             _mouseHook.OnRightButtonDown += time => _keyboardHook.NotifyRightButtonDown(time);
+            _mouseHook.OnMouseButtonOrWheel += () => _keyboardHook.NotifyMouseButtonOrWheel();
             _mouseHook.OnMouseClick += (x, y) => _ipcServer.SendMessage(new IpcMessage { Id = IpcMessageId.MouseClick, MouseX = x, MouseY = y });
             _mouseHook.OnMouseDoubleClick += (x, y) =>
             {
