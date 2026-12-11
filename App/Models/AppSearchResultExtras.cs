@@ -47,6 +47,8 @@ internal sealed class AppSearchResultExtras
     public string ApplicationWorkingDirectory = string.Empty;
     public Action? InstantResultOnExecute;
     public Func<bool>? InstantResultOnExecuteFunc;
+    public Func<ValueTask<bool>>? InstantResultOnExecuteAsync;
+    public bool SuppressPreview;
     public string? TabCompletion;
     public object? SourceProvider;
 

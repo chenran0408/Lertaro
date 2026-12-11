@@ -6,9 +6,40 @@ namespace Lertaro.App.Tests.ViewModels.Settings.General;
 [TestClass]
 public sealed class FilePreviewProviderOrderViewModelTests
 {
-    // The constructor's own enumeration of PluginManager.Instance.FilePreviewProviders isn't exercised
-    // here (no seam, matching this codebase's existing PluginManager-registry-untested convention) --
-    // these tests instead seed Items directly to cover MoveUp/MoveDown/Save in isolation.
+    [TestMethod]
+    public void Save_UnchangedDefaultOrder_KeepsFileSpecificDefaults()
+    {
+        var settings = new UserSettings();
+        var original = settings.FilePreviewProviderOrder;
+        var vm = new FilePreviewProviderOrderViewModel(settings);
+        try
+        {
+            vm.Save();
+
+            Assert.AreSame(original, settings.FilePreviewProviderOrder);
+            Assert.IsEmpty(settings.FilePreviewProviderOrder);
+        }
+        finally { vm.Cleanup(); }
+    }
+
+    [TestMethod]
+    public void Save_UnchangedExplicitOrder_PreservesStoredPreferences()
+    {
+        var settings = new UserSettings { FilePreviewProviderOrder = ["disabled-provider", "custom-provider"] };
+        var original = settings.FilePreviewProviderOrder;
+        var vm = new FilePreviewProviderOrderViewModel(settings);
+        try
+        {
+            vm.Save();
+
+            Assert.AreSame(original, settings.FilePreviewProviderOrder);
+        }
+        finally { vm.Cleanup(); }
+    }
+
+    // Constructor's own enumeration of PluginManager.Instance.FilePreviewProviders is left untested for
+    // the convention stated at SidebarGroupOrderViewModelTests' MakeViewModel comment -- Items are seeded
+    // directly here, covering MoveUp/MoveDown/Save in isolation.
     private static FilePreviewProviderOrderViewModel MakeViewModel(UserSettings settings, params (string Id, string Name)[] items)
     {
         var vm = new FilePreviewProviderOrderViewModel(settings);

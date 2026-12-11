@@ -21,7 +21,11 @@ public class StandardFileDialogAdapter : IFileDialogAdapter
     {
         if (!className.Equals("#32770", StringComparison.OrdinalIgnoreCase))
             return false;
-        if (FindBreadcrumbParent(hwnd) == IntPtr.Zero)
+        // The address bar is the usual tell, but not the only one: a dialog whose address band is collapsed
+        // or absent still carries the DirectUI shell view every IFileDialog frame draws its list in. Requiring
+        // the bar alone made tssh's zenity folder picker fall to the legacy browse adapter, whose only lever
+        // (BFFM_SETSELECTION) it ignores -- a navigation that returned true and did nothing.
+        if (FindBreadcrumbParent(hwnd) == IntPtr.Zero && FindDescendantByClass(hwnd, "DUIViewWndClassName") == IntPtr.Zero)
             return false;
         _lastMatchWasFolderOnly = LooksLikeFolderOnlyPicker(hwnd);
         return true;
@@ -110,63 +114,29 @@ public class StandardFileDialogAdapter : IFileDialogAdapter
         return null;
     }
 
-    public bool NavigateTo(IntPtr hwnd, string targetPath)
+    public bool NavigateTo(IntPtr hwnd, string targetPath) =>
+        NavigateTo(hwnd, targetPath, static () => Thread.Sleep(300), GetForegroundWindow);
+
+    // The hook calls navigation on a worker thread. Wait here so a refused/failed Enter returns false
+    // to its caller, rather than reporting success before the delayed operation has even started.
+    internal bool NavigateTo(IntPtr hwnd, string targetPath, Action waitForEdit, Func<IntPtr> foregroundWindow)
     {
+        if (!Monitor.TryEnter(_navigationGate)) return false;
         try
         {
-            var targetEdit = FindSubEditBox(hwnd);
-            if (targetEdit == IntPtr.Zero) return false;
-
-            if (Directory.Exists(targetPath) && !targetPath.EndsWith("\\"))
-                targetPath += "\\";
-
-            var currentPath = GetCurrentPath(hwnd);
-            if (currentPath != null && string.Equals(currentPath.TrimEnd('\\'), targetPath.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            SendMessage(targetEdit, WM_SETTEXT, IntPtr.Zero, targetPath);
-            var parent = GetParent(targetEdit);
-            var ctrlId = GetDlgCtrlID(targetEdit);
-            if (parent != IntPtr.Zero)
-            {
-                var wParamChange = (IntPtr)((EN_CHANGE << 16) | (uint)ctrlId);
-                SendMessage(parent, WM_COMMAND, wParamChange, targetEdit);
-            }
-
-            Task.Run(async () =>
-            {
-                await Task.Delay(300);
-                var currentActive = GetForegroundWindow();
-                var isAllowed = (currentActive == hwnd);
-
-                if (isAllowed)
-                {
-                    var targetThread = GetWindowThreadProcessId(targetEdit, out var _);
-                    var currentThread = GetCurrentThreadId();
-                    var attached = false;
-                    try
-                    {
-                        if (targetThread != 0 && targetThread != currentThread)
-                            attached = AttachThreadInput(currentThread, targetThread, true);
-
-                        SetForegroundWindow(hwnd);
-                        SetFocus(targetEdit);
-                        PostMessage(targetEdit, WM_KEYDOWN, (IntPtr)VK_RETURN, IntPtr.Zero);
-                        PostMessage(targetEdit, WM_KEYUP, (IntPtr)VK_RETURN, IntPtr.Zero);
-                        PostMessage(targetEdit, WM_LBUTTONDOWN, (IntPtr)1, IntPtr.Zero);
-                        PostMessage(targetEdit, WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero);
-                        PostMessage(targetEdit, EM_SETSEL, IntPtr.Zero, (IntPtr)(-1));
-                    }
-                    finally
-                    {
-                        if (attached) AttachThreadInput(currentThread, targetThread, false);
-                    }
-                }
-            });
-            return true;
+            if (!DialogEditVerifier.IsDialogForeground(hwnd, foregroundWindow)) return false;
+            if (DialogEditVerifier.Matches(GetCurrentPath(hwnd), targetPath)) return true;
+            var name = FindNameEdit(hwnd);
+            var folder = Path.EndsInDirectorySeparator(targetPath) || Directory.Exists(targetPath);
+            if (!folder && !File.Exists(targetPath)) return false;
+            return StandardDialogNavigation.Navigate(hwnd, name, targetPath, folder, waitForEdit,
+                foregroundWindow, GetCurrentPath);
         }
-        catch { return false; }
+        finally { Monitor.Exit(_navigationGate); }
     }
+
+    // Concurrent follow-folder and menu requests must not share the dialog's edit buffer.
+    private readonly object _navigationGate = new();
 
     public bool GetDockBounds(IntPtr hwnd, out AdapterRect rect)
     {
@@ -191,7 +161,7 @@ public class StandardFileDialogAdapter : IFileDialogAdapter
     {
         try
         {
-            var targetEdit = FindSubEditBox(hwnd);
+            var targetEdit = FindNameEdit(hwnd);
             if (targetEdit == IntPtr.Zero) return false;
             var targetThread = GetWindowThreadProcessId(targetEdit, out var _);
             var currentThread = GetCurrentThreadId();
@@ -221,16 +191,10 @@ public class StandardFileDialogAdapter : IFileDialogAdapter
     private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern int SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, StringBuilder lParam);
-    [DllImport("user32.dll", CharSet = CharSet.Auto)]
-    private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, string lParam);
-    [DllImport("user32.dll", CharSet = CharSet.Auto)]
-    private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, IntPtr wParam, StringBuilder lParam, uint fuFlags, uint uTimeout, out IntPtr lpdwResult);
     private const uint SMTO_ABORTIFHUNG = 0x0002;
     private const uint GetTextTimeoutMs = 500;
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetParent(IntPtr hWnd);
     [DllImport("user32.dll")]
     private static extern int GetDlgCtrlID(IntPtr hWnd);
     [DllImport("user32.dll")]
@@ -253,15 +217,7 @@ public class StandardFileDialogAdapter : IFileDialogAdapter
     private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
     private const uint WM_GETTEXT = 0x000D;
-    private const uint WM_SETTEXT = 0x000C;
-    private const uint WM_COMMAND = 0x0111;
-    private const uint EN_CHANGE = 0x0300;
-    private const uint WM_KEYDOWN = 0x0100;
-    private const uint WM_KEYUP = 0x0101;
-    private const uint WM_LBUTTONDOWN = 0x0201;
-    private const uint WM_LBUTTONUP = 0x0202;
     private const uint EM_SETSEL = 0x00B1;
-    private const int VK_RETURN = 0x0D;
     private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -272,7 +228,9 @@ public class StandardFileDialogAdapter : IFileDialogAdapter
     [DllImport("user32.dll")]
     private static extern bool EnumChildWindows(IntPtr hwndParent, EnumChildProc lpEnumFunc, IntPtr lParam);
 
-    private static IntPtr FindBreadcrumbParent(IntPtr parent)
+    private static IntPtr FindBreadcrumbParent(IntPtr parent) => FindDescendantByClass(parent, "Breadcrumb Parent");
+
+    internal static IntPtr FindDescendantByClass(IntPtr parent, string className)
     {
         if (parent == IntPtr.Zero) return IntPtr.Zero;
         var result = IntPtr.Zero;
@@ -280,7 +238,7 @@ public class StandardFileDialogAdapter : IFileDialogAdapter
         {
             var classNameSb = new StringBuilder(256);
             GetClassName(childHwnd, classNameSb, classNameSb.Capacity);
-            if (classNameSb.ToString().Equals("Breadcrumb Parent", StringComparison.OrdinalIgnoreCase))
+            if (classNameSb.ToString().Equals(className, StringComparison.OrdinalIgnoreCase))
             {
                 result = childHwnd;
                 return false;
@@ -308,22 +266,17 @@ public class StandardFileDialogAdapter : IFileDialogAdapter
         return result;
     }
 
-    private static IntPtr FindSubEditBox(IntPtr parent)
+    private static IntPtr FindNameEdit(IntPtr dialog)
     {
-        if (parent == IntPtr.Zero) return IntPtr.Zero;
-        var result = IntPtr.Zero;
-        EnumChildWindows(parent, (childHwnd, lParam) =>
-        {
-            var classNameSb = new StringBuilder(256);
-            GetClassName(childHwnd, classNameSb, classNameSb.Capacity);
-            if (classNameSb.ToString().Equals("Edit", StringComparison.OrdinalIgnoreCase))
-            {
-                result = childHwnd;
-                return false;
-            }
-            return true;
-        }, IntPtr.Zero);
-        return result;
+        var combo = FindDescendant(dialog, "ComboBoxEx32", 1148);
+        if (combo != IntPtr.Zero) return FindDescendantByClass(combo, "Edit");
+        var edit = FindDescendant(dialog, "Edit", 1152);
+        if (edit != IntPtr.Zero) return edit;
+
+        // The DirectUI Save As frame hosts the name in a FloatNotifySink combo. Its address edit
+        // lives under Address Band Root and its search edit under the search box.
+        var shellView = FindDescendantByClass(dialog, "DUIViewWndClassName");
+        return shellView == IntPtr.Zero ? IntPtr.Zero : FindDescendant(shellView, "Edit", 1001);
     }
     #endregion
 }

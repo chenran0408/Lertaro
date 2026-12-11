@@ -12,6 +12,19 @@ internal sealed class InlineSearchWindowCreationSupport
 {
     private readonly InlineSearchManager _manager;
 
+    private nint _dismissedHost;
+
+    internal bool HasDismissedHost => _dismissedHost != 0;
+
+    internal void DismissForHost(nint hwnd) => _dismissedHost = hwnd;
+
+    internal void ObserveHost(nint hwnd)
+    {
+        if (hwnd != _dismissedHost) _dismissedHost = 0;
+    }
+
+    internal bool AllowsAutomaticSummon(nint hwnd) => hwnd != 0 && hwnd != _dismissedHost;
+
     public InlineSearchWindowCreationSupport(InlineSearchManager manager) => _manager = manager;
 
     public void EnsureWindowCreated()

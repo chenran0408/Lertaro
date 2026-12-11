@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Lertaro.Plugins.CoreExtensions.FileDialog;
 
 namespace Lertaro.Plugins.CoreExtensions.Tests.FileDialog;
@@ -11,10 +10,14 @@ namespace Lertaro.Plugins.CoreExtensions.Tests.FileDialog;
 public sealed class StandardFileDialogAdapterTests
 {
     [TestMethod]
-    public void TheOpenDialogShapeTakesFiles()
+    [DataRow("Open")]
+    [DataRow("打印")]
+    [DataRow("Print")]
+    public void TheOpenDialogShapeTakesFiles(string title)
     {
         var adapter = new StandardFileDialogAdapter();
         using var dialog = FakeCommonDialog.WithNameCombo();
+        dialog.SetTitle(title);
 
         Assert.IsTrue(adapter.CanHandle(dialog.Hwnd, "#32770", "notepad"));
         Assert.IsFalse(adapter.TargetIsFolderOnly);
@@ -42,108 +45,115 @@ public sealed class StandardFileDialogAdapterTests
         Assert.IsFalse(adapter.TargetIsFolderOnly);
     }
 
-    private const int NameFieldId = 1148;
-    private const int FolderEditId = 1152;
-
-    // The shell dialog's control layout, built in this process and destroyed afterwards. The frame itself is a
-    // plain static: CanHandle is handed the class name as text, and only the children are read back from Win32.
-    private sealed class FakeCommonDialog : IDisposable
+    // The address bar is not the only tell. A picker whose band is collapsed or absent still draws the
+    // DirectUI shell view, and leaving it unclaimed was how tssh's zenity folder picker fell to the legacy
+    // browse adapter -- which that dialog ignores, silently.
+    [TestMethod]
+    public void TheModernShellViewWithoutAnAddressBarIsStillClaimed()
     {
-        public IntPtr Hwnd { get; }
+        var adapter = new StandardFileDialogAdapter();
+        using var dialog = FakeCommonDialog.ModernFolderPicker();
 
-        private FakeCommonDialog(IntPtr hwnd) => Hwnd = hwnd;
+        Assert.IsTrue(adapter.CanHandle(dialog.Hwnd, "#32770", "tssh"));
+    }
 
-        public static FakeCommonDialog WithNameCombo() => new(Build(nameCombo: true, folderEdit: false));
-
-        public static FakeCommonDialog WithFolderEdit() => new(Build(nameCombo: false, folderEdit: true));
-
-        public static FakeCommonDialog WithNeitherNameField() => new(Build(nameCombo: false, folderEdit: false));
-
-        private static IntPtr Build(bool nameCombo, bool folderEdit)
+    [TestMethod]
+    [DataRow(false, "drawing.psd")]
+    [DataRow(true, "user typing.psd")]
+    public void FolderFallback_CancelledBeforeSubmit_PreservesTheDocumentName(bool userEdits, string expected)
+    {
+        using var dialog = FakeCommonDialog.WithFolderEdit();
+        using var other = FakeCommonDialog.WithNeitherNameField();
+        dialog.SetText("drawing.psd");
+        var foreground = dialog.Hwnd;
+        var result = new StandardFileDialogAdapter().NavigateTo(dialog.Hwnd, AppContext.BaseDirectory, () =>
         {
-            RegisterHelperClasses();
-            var hwnd = CreateWindow("STATIC", IntPtr.Zero, WS_POPUP);
-            Assert.AreNotEqual(IntPtr.Zero, hwnd, "no dialog frame to ask, so the assertions below would prove nothing");
-            // CanHandle refuses anything without the address bar, so every shape needs it.
-            CreateChild("Breadcrumb Parent", hwnd, 0);
-            if (nameCombo) CreateChild("ComboBoxEx32", hwnd, NameFieldId);
-            if (folderEdit) CreateChild("Edit", hwnd, FolderEditId);
-            return hwnd;
-        }
+            Assert.IsTrue(DialogEditVerifier.Matches(DialogEditVerifier.ReadText(dialog.Edit), AppContext.BaseDirectory));
+            if (userEdits) dialog.SetText("user typing.psd");
+            foreground = other.Hwnd;
+        }, () => foreground);
 
-        public void Dispose()
+        Assert.IsFalse(result);
+        Assert.AreEqual(expected, DialogEditVerifier.ReadText(dialog.Edit));
+    }
+
+    [TestMethod]
+    public void FolderFallback_RequiresArrivalAndRestoresOriginalName()
+    {
+        using var dialog = FakeCommonDialog.WithFolderEdit();
+        dialog.SetText("图层 1.psd");
+        var folder = AppContext.BaseDirectory;
+        var polls = 0;
+        var ok = StandardDialogNavigation.Navigate(dialog.Hwnd, dialog.Edit, folder, true, () => { },
+            () => dialog.Hwnd, _ => ++polls == 2 ? folder : null);
+        Assert.IsTrue(ok);
+        Assert.AreEqual(2, polls);
+        Assert.AreEqual("图层 1.psd", DialogEditVerifier.ReadText(dialog.Edit));
+    }
+
+    [TestMethod]
+    [DataRow(0, 1, true)]
+    [DataRow(1, 2, true)]
+    [DataRow(2, 2, false)]
+    public void FolderFallback_VerifiesEachRestoreAndRetriesAtMostOnce(int droppedWrites, int expectedWrites, bool restored)
+    {
+        using var dialog = FakeCommonDialog.WithFolderEdit();
+        const string original = "保留名称.psd";
+        dialog.SetText(original);
+        var writes = 0;
+        using var probe = new EnterRecorder(dialog.Edit, text => text == original && ++writes <= droppedWrites);
+        var folder = AppContext.BaseDirectory;
+        var ok = StandardDialogNavigation.Navigate(dialog.Hwnd, dialog.Edit, folder, true,
+            () => { }, () => dialog.Hwnd, _ => folder);
+
+        Assert.AreEqual(restored, ok);
+        Assert.AreEqual(expectedWrites, writes);
+        Assert.AreEqual(restored ? original : folder, DialogEditVerifier.ReadText(dialog.Edit));
+    }
+
+    [TestMethod]
+    public void FolderFallback_UserTypesDuringFirstRestore_PreservesTheirEdit()
+    {
+        using var dialog = FakeCommonDialog.WithFolderEdit();
+        dialog.SetText("original.psd");
+        var writes = 0;
+        using var probe = new EnterRecorder(dialog.Edit, text =>
         {
-            if (Hwnd != IntPtr.Zero) DestroyWindow(Hwnd);
-        }
+            if (text != "original.psd") return false;
+            writes++;
+            dialog.SetText("new name.psd");
+            return true;
+        });
+        var folder = AppContext.BaseDirectory;
+        Assert.IsFalse(StandardDialogNavigation.Navigate(dialog.Hwnd, dialog.Edit, folder, true,
+            () => { }, () => dialog.Hwnd, _ => folder));
+        Assert.AreEqual(1, writes);
+        Assert.AreEqual("new name.psd", DialogEditVerifier.ReadText(dialog.Edit));
     }
 
-    // "Breadcrumb Parent" is not registered until some shell dialog has existed in the process, and a test
-    // thread cannot rely on that, so it is registered here. Where a class already exists -- "ComboBoxEx32"
-    // comes with comctl32 -- RegisterClassEx fails and the existing one is found by name instead, which is all
-    // the probe looks at.
-    private static void RegisterHelperClasses()
+    [TestMethod]
+    public void MissingTarget_DoesNotSubmitTheSaveDialog()
     {
-        RegisterClass("Breadcrumb Parent");
-        RegisterClass("ComboBoxEx32");
+        using var dialog = FakeCommonDialog.WithFolderEdit();
+        dialog.SetText("drawing.psd");
+        using var recorder = new EnterRecorder(dialog.Edit);
+        Assert.IsFalse(new StandardFileDialogAdapter().NavigateTo(dialog.Hwnd, @"C:\Lertaro-Missing\missing-file.psd",
+            () => Assert.Fail("Unexpected submission"), () => dialog.Hwnd));
+        Assert.AreEqual("drawing.psd", DialogEditVerifier.ReadText(dialog.Edit));
+        Assert.IsFalse(recorder.ReadQueuedEnter());
     }
 
-    private static void RegisterClass(string className)
+    // The owned card may keep the keyboard while its host receives the path.
+    [TestMethod]
+    public void EnterIsDeliveredWhileTheOwnedCardIsForeground()
     {
-        var wc = new WNDCLASSEX
-        {
-            cbSize = (uint)Marshal.SizeOf<WNDCLASSEX>(),
-            lpfnWndProc = DefWindowProc,
-            hInstance = ModuleHandle,
-            lpszClassName = className,
-        };
-        RegisterClassEx(ref wc);
+        var adapter = new StandardFileDialogAdapter();
+        using var dialog = FakeCommonDialog.WithFolderEdit();
+        using var card = FakeCommonDialog.OwnedCard(dialog.Hwnd);
+        using var recorder = new EnterRecorder(dialog.Edit);
+
+        Assert.IsTrue(adapter.NavigateTo(dialog.Hwnd, typeof(StandardFileDialogAdapterTests).Assembly.Location, () => { }, () => card.Hwnd));
+        Assert.IsTrue(recorder.ReadQueuedEnter(),
+            "NavigateTo queued no Enter into the field, so the dialog would never switch directory");
     }
-
-    private static void CreateChild(string className, IntPtr parent, int controlId) =>
-        Assert.AreNotEqual(IntPtr.Zero, CreateWindow(className, parent, WS_CHILD, controlId),
-            $"child window {className} could not be created");
-
-    private static IntPtr CreateWindow(string className, IntPtr parent, int style, int controlId = 0) =>
-        CreateWindowEx(0, className, null, style, 0, 0, 8, 8, parent, new IntPtr(controlId), ModuleHandle, IntPtr.Zero);
-
-    private static IntPtr ModuleHandle => GetModuleHandle(null);
-
-    private static readonly IntPtr DefWindowProc = GetProcAddress(GetModuleHandle("user32.dll"), "DefWindowProcW");
-
-    private const int WS_POPUP = unchecked((int)0x80000000);
-    private const int WS_CHILD = 0x40000000;
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct WNDCLASSEX
-    {
-        public uint cbSize;
-        public uint style;
-        public IntPtr lpfnWndProc;
-        public int cbClsExtra;
-        public int cbWndExtra;
-        public IntPtr hInstance;
-        public IntPtr hIcon;
-        public IntPtr hCursor;
-        public IntPtr hbrBackground;
-        [MarshalAs(UnmanagedType.LPWStr)] public string? lpszMenuName;
-        [MarshalAs(UnmanagedType.LPWStr)] public string lpszClassName;
-        public IntPtr hIconSm;
-    }
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern ushort RegisterClassEx(ref WNDCLASSEX lpwcx);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr CreateWindowEx(int dwExStyle, string lpClassName, string? lpWindowName,
-        int dwStyle, int x, int y, int nWidth, int nHeight, IntPtr hWndParent, IntPtr hMenu,
-        IntPtr hInstance, IntPtr lpParam);
-
-    [DllImport("user32.dll")]
-    private static extern bool DestroyWindow(IntPtr hWnd);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr GetModuleHandle(string? lpModuleName);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Ansi)]
-    private static extern IntPtr GetProcAddress(IntPtr hModule, string lpProcName);
 }

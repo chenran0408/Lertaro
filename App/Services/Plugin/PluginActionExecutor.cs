@@ -8,14 +8,19 @@ public static class PluginActionExecutor
 {
     public static bool TryExecute(AppSearchResult result, PluginSdk.Abstractions.IPluginSearchWindow view, bool asAdmin = false)
     {
-        if (result.IsApplication) return ApplicationLaunchDispatcher.Execute(result, view, asAdmin);
+        if (result.IsApplication && result.InstantResultOnExecuteAsync == null) return ApplicationLaunchDispatcher.Execute(result, view, asAdmin);
 
         // Instant-result callbacks may update UI controls, so only application launch callbacks use
         // the STA dispatch path above. Keep clipboard/settings/provider UI actions on the caller.
-        if (result.IsInstantResult)
+        if (result.IsInstantResult || result.InstantResultOnExecuteAsync != null)
         {
             try
             {
+                if (result.InstantResultOnExecuteAsync != null)
+                {
+                    _ = ExecuteAsync(result, view);
+                    return true;
+                }
                 if (result.InstantResultOnExecuteFunc != null)
                 {
                     var shouldHide = result.InstantResultOnExecuteFunc();
@@ -181,6 +186,24 @@ public static class PluginActionExecutor
             Logger.Log($"[PluginActionExecutor] Shortcut command '{registration.Action.GetType().Name}' threw: {ex.Message}", LogLevel.Error);
         }
         return true;
+    }
+
+    internal static async Task ExecuteAsync(AppSearchResult result, PluginSdk.Abstractions.IPluginSearchWindow view)
+    {
+        try
+        {
+            // Keep the UI context: plugin actions may await and then manipulate their WPF controls.
+            if (await result.InstantResultOnExecuteAsync!() && view is not Views.QuickPanel.QuickPanelWindow { IsStayOpen: true })
+            {
+                (view as QuickSearchWindow)?.SuppressNextForegroundRestore();
+                view?.HideWindowAfterExecution();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Log($"[PluginActionExecutor] Failed to execute asynchronous result action: {ex.Message}", LogLevel.Error);
+            PluginSdk.Services.PluginNotificationService.Show(result.Name, ex.Message);
+        }
     }
 
     internal static System.Diagnostics.ProcessStartInfo BuildCustomCommandStartInfo(System.Text.Json.JsonElement root,

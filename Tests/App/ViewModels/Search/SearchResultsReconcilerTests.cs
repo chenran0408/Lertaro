@@ -6,6 +6,23 @@ namespace Lertaro.App.Tests.ViewModels.Search;
 [TestClass]
 public sealed class SearchResultsReconcilerTests
 {
+    [TestMethod]
+    public void Replace_RetainedRowRefreshesAsyncActionAndPreviewPolicy()
+    {
+        var original = Result("flow-preview:entry");
+        var updated = Result("flow-preview:entry");
+        Func<ValueTask<bool>> execute = () => ValueTask.FromResult(false);
+        updated.InstantResultOnExecuteAsync = execute;
+        updated.SuppressPreview = true;
+        var rows = new ObservableRangeCollection<AppSearchResult> { original };
+
+        SearchResultsReconciler.Replace(rows, [updated], original, _ => { });
+
+        Assert.AreSame(original, rows[0]);
+        Assert.AreSame(execute, rows[0].InstantResultOnExecuteAsync);
+        Assert.IsFalse(rows[0].CanPreview);
+    }
+
     private static AppSearchResult Result(string path, string name = "n", string kind = "File", string query = "") =>
         new() { FullPath = path, Name = name, ResultKind = kind, SearchQuery = query };
 

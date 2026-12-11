@@ -74,6 +74,10 @@ public class InstantResultItem
     /// <summary>The argument associated with the action (e.g. the text to copy).</summary>
     public string ActionArgument { get; set; } = string.Empty;
 
+    /// <summary>Optional "File" or "Directory" kind for a fully qualified UNC or WSL Execute target.
+    /// The host avoids probing these paths and keeps untyped results as instant rows.</summary>
+    public string? ResultKind { get; set; }
+
     /// <summary>Optional custom text to fill the search box with when Tab is pressed.</summary>
     public string? TabCompletion { get; set; }
 
@@ -93,4 +97,10 @@ public class InstantResultItem
     /// Optional execution callback returning whether the search window should hide (true) or stay open (false).
     /// </summary>
     public Func<bool>? OnExecuteFunc { get; set; }
+
+    /// <summary>Asynchronous execution returning whether to hide the search window; takes precedence over synchronous callbacks.</summary>
+    public Func<ValueTask<bool>>? OnExecuteAsync { get; set; }
+
+    /// <summary>Suppresses file and custom previews for this result.</summary>
+    public bool SuppressPreview { get; set; }
 }

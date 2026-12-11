@@ -1,6 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using Lertaro.PluginSdk;
 using Lertaro.PluginSdk.Services;
 
 using Lertaro.PluginSdk.Abstractions.Plugins.WindowAdapters;
@@ -19,14 +20,21 @@ public class ClassicFileDialogAdapter : IFileDialogAdapter
         if (FindBreadcrumbParent(hwnd) != IntPtr.Zero)
             return false;
 
-        // Classic file dialog must have the standard file name control (ID 1152 / 0x480 or ID 1148 / 0x47C).
-        // Dialog control IDs are only unique within their own template, not across all of Windows --
-        // an unrelated #32770 dialog (e.g. Registry Editor's Find dialog) can coincidentally reuse one
-        // of these IDs for something else entirely. Also require a combo box, since every classic
-        // GetOpenFileName/GetSaveFileName dialog has at least a "Files of type" combo and a plain
-        // Find/search dialog never does -- two coincidences lining up at once is implausible.
-        var hasFileNameEdit = GetDlgItem(hwnd, 1152) != IntPtr.Zero || GetDlgItem(hwnd, 1148) != IntPtr.Zero;
-        return hasFileNameEdit && FindComboBox(hwnd) != IntPtr.Zero;
+        // Common dialogs reuse IDs: edt1 (1152) is a page-range edit in Print dialogs too.
+        // Require the filename field AND the file-type combo (cmb1), as in the SDK's FileOpen.dlg;
+        // an arbitrary combo could be a printer selector (cmb4). Check classes as well as IDs.
+        var nameCombo = ClassOf(GetDlgItem(hwnd, 1148));
+        var hasFileNameEdit = nameCombo is "ComboBox" or "ComboBoxEx32" or "Edit"
+            || ClassOf(GetDlgItem(hwnd, 1152)) == "Edit";
+        return hasFileNameEdit && ClassOf(GetDlgItem(hwnd, 1136)) is "ComboBox" or "ComboBoxEx32";
+    }
+
+    private static string ClassOf(nint hwnd)
+    {
+        if (hwnd == 0) return string.Empty;
+        var name = new StringBuilder(64);
+        GetClassName(hwnd, name, name.Capacity);
+        return name.ToString();
     }
 
     public string? GetCurrentPath(IntPtr hwnd)
@@ -37,8 +45,10 @@ public class ClassicFileDialogAdapter : IFileDialogAdapter
         // message, not on that list. Passing a pointer that's only valid in *our* address space
         // crashed the dialog's process outright. The buffer has to actually live in the target
         // process: allocate it there with VirtualAllocEx, let the dialog write into it, then copy
-        // it back out with ReadProcessMemory -- the same cross-process shape NavigateTo already
-        // uses (write-only) and QuickNavigationTriggerGate.IsPointOnDesktopIcon uses (round-trip).
+        // it back out with ReadProcessMemory -- the same cross-process shape FolderBrowserDialogAdapter's
+        // NavigateTo uses in the write-only direction, and QuickNavigationTriggerGate.IsPointOnDesktopIcon
+        // uses (round-trip). This file's own NavigateTo needs none of that: WM_SETTEXT is on the small list
+        // of messages the OS marshals for you.
         const int maxChars = 1024;
         var hProcess = IntPtr.Zero;
         var remoteBuffer = IntPtr.Zero;
@@ -77,14 +87,27 @@ public class ClassicFileDialogAdapter : IFileDialogAdapter
         }
     }
 
-    public bool NavigateTo(IntPtr hwnd, string targetPath)
+    public bool NavigateTo(IntPtr hwnd, string targetPath) =>
+        NavigateTo(hwnd, targetPath, static () => Thread.Sleep(300), GetForegroundWindow);
+
+    // Navigation runs on a hook worker; return only after the guarded Enter was actually queued.
+    internal bool NavigateTo(IntPtr hwnd, string targetPath, Action waitForEdit, Func<IntPtr> foregroundWindow)
     {
         try
         {
-            var targetEdit = FindSubEditBox(hwnd);
-            if (targetEdit == IntPtr.Zero) return false;
+            // Entry and every refusal are logged: a navigation that went nowhere is otherwise
+            // indistinguishable from one that was never asked for.
+            Logger.Log($"[ClassicFileDialogAdapter] Navigate 0x{hwnd.ToInt64():x} -> '{targetPath}'.", LogLevel.Debug);
 
-            if (Directory.Exists(targetPath) && !targetPath.EndsWith("\\"))
+            var targetEdit = FindSubEditBox(hwnd);
+            if (targetEdit == IntPtr.Zero)
+            {
+                Logger.Log($"[ClassicFileDialogAdapter] 0x{hwnd.ToInt64():x} has no Edit field; cannot navigate it to '{targetPath}'.", LogLevel.Warn);
+                return false;
+            }
+
+            var isDirectory = Directory.Exists(targetPath);
+            if (isDirectory && !targetPath.EndsWith("\\"))
                 targetPath += "\\";
 
             SendMessage(targetEdit, WM_SETTEXT, IntPtr.Zero, targetPath);
@@ -96,35 +119,60 @@ public class ClassicFileDialogAdapter : IFileDialogAdapter
                 SendMessage(parent, WM_COMMAND, wParamChange, targetEdit);
             }
 
-            Task.Run(async () =>
+            // Declining here is the whole point: the dialog is still the foreground window and the Enter
+            // below would fire into a name field that was never filled. A field that did not take the text is
+            // also how a lower-integrity sender's WM_SETTEXT gets discarded (UIPI), with no error anywhere.
+            var written = DialogEditVerifier.ReadText(targetEdit);
+            if (!DialogEditVerifier.Matches(written, targetPath))
             {
-                await Task.Delay(300);
-                var currentActive = GetForegroundWindow();
-                var isAllowed = (currentActive == hwnd);
+                Logger.Log($"[ClassicFileDialogAdapter] 0x{hwnd.ToInt64():x} field 0x{targetEdit.ToInt64():x} did not take"
+                    + $" '{targetPath}' (read back '{written}'); not pressing Enter.", LogLevel.Warn);
+                return false;
+            }
 
-                if (isAllowed)
+            waitForEdit();
+            if (!DialogEditVerifier.CanSubmit(hwnd, targetEdit, targetPath, foregroundWindow))
+            {
+                Logger.Log($"[ClassicFileDialogAdapter] Not submitting to 0x{hwnd.ToInt64():x}:"
+                    + " the dialog, field or foreground changed.", LogLevel.Debug);
+                return false;
+            }
+
+            var targetThread = GetWindowThreadProcessId(targetEdit, out var _);
+            var currentThread = GetCurrentThreadId();
+            var attached = false;
+            try
+            {
+                if (targetThread != 0 && targetThread != currentThread)
+                    attached = AttachThreadInput(currentThread, targetThread, true);
+
+                SetForegroundWindow(hwnd);
+                SetFocus(targetEdit);
+                var down = PostMessage(targetEdit, WM_KEYDOWN, (IntPtr)VK_RETURN, IntPtr.Zero);
+                var up = PostMessage(targetEdit, WM_KEYUP, (IntPtr)VK_RETURN, IntPtr.Zero);
+                if (!down || !up)
                 {
-                    var targetThread = GetWindowThreadProcessId(targetEdit, out var _);
-                    var currentThread = GetCurrentThreadId();
-                    var attached = false;
-                    try
-                    {
-                        if (targetThread != 0 && targetThread != currentThread)
-                            attached = AttachThreadInput(currentThread, targetThread, true);
-
-                        SetForegroundWindow(hwnd);
-                        SetFocus(targetEdit);
-                        PostMessage(targetEdit, WM_KEYDOWN, (IntPtr)VK_RETURN, IntPtr.Zero);
-                        PostMessage(targetEdit, WM_KEYUP, (IntPtr)VK_RETURN, IntPtr.Zero);
-                        PostMessage(targetEdit, WM_LBUTTONDOWN, (IntPtr)1, IntPtr.Zero);
-                        PostMessage(targetEdit, WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero);
-                        PostMessage(targetEdit, EM_SETSEL, IntPtr.Zero, (IntPtr)(-1));
-                    }
-                    finally
-                    {
-                        if (attached) AttachThreadInput(currentThread, targetThread, false);
-                    }
+                    Logger.Log($"[ClassicFileDialogAdapter] Could not post Enter to 0x{targetEdit.ToInt64():x}.", LogLevel.Warn);
+                    return false;
                 }
+                PostMessage(targetEdit, WM_LBUTTONDOWN, (IntPtr)1, IntPtr.Zero);
+                PostMessage(targetEdit, WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero);
+                PostMessage(targetEdit, EM_SETSEL, IntPtr.Zero, (IntPtr)(-1));
+            }
+            finally
+            {
+                if (attached) AttachThreadInput(currentThread, targetThread, false);
+            }
+
+            // A readable folder is only a best-effort completion diagnostic, separate from delivery.
+            if (isDirectory) _ = Task.Run(async () =>
+            {
+                await Task.Delay(400);
+                if (!IsWindow(hwnd)) return;
+                var landed = GetCurrentPath(hwnd);
+                if (!string.IsNullOrEmpty(landed) && !DialogEditVerifier.Matches(landed, targetPath))
+                    Logger.Log($"[ClassicFileDialogAdapter] Sent Enter to 0x{hwnd.ToInt64():x} for '{targetPath}'"
+                        + $", but the dialog is still at '{landed}'.", LogLevel.Warn);
             });
             return true;
         }
@@ -201,6 +249,8 @@ public class ClassicFileDialogAdapter : IFileDialogAdapter
     [DllImport("dwmapi.dll")]
     private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
     [DllImport("user32.dll")]
+    private static extern bool IsWindow(IntPtr hWnd);
+    [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
@@ -263,23 +313,6 @@ public class ClassicFileDialogAdapter : IFileDialogAdapter
         return IntPtr.Zero;
     }
 
-
-    private static IntPtr FindComboBox(IntPtr parent)
-    {
-        var combo = FindWindowEx(parent, IntPtr.Zero, "ComboBox", null);
-        if (combo != IntPtr.Zero) return combo;
-        combo = FindWindowEx(parent, IntPtr.Zero, "ComboBoxEx32", null);
-        if (combo != IntPtr.Zero) return combo;
-
-        var child = FindWindowEx(parent, IntPtr.Zero, null, null);
-        while (child != IntPtr.Zero)
-        {
-            var subCombo = FindComboBox(child);
-            if (subCombo != IntPtr.Zero) return subCombo;
-            child = FindWindowEx(parent, child, null, null);
-        }
-        return IntPtr.Zero;
-    }
 
     private static IntPtr FindSubEditBox(IntPtr parent)
     {

@@ -42,6 +42,7 @@ public static class ContentSearchResultBuilder
             Title = hit.FileName,
             Description = desc,
             ActionType = "Execute",
+            ResultKind = "File",
             ActionArgument = hit.FilePath
         };
     }

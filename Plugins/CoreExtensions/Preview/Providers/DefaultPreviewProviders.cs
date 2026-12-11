@@ -55,18 +55,20 @@ public class ImagePreviewProvider : IFilePreviewProvider
 }
 public class TextPreviewProvider : IFilePreviewProvider
 {
+    private static readonly HashSet<string> KnownExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".txt", ".log", ".cs", ".xml", ".json", ".md", ".js", ".ts", ".py",
+        ".html", ".css", ".ini", ".cfg", ".bat", ".cmd", ".sh", ".yml",
+        ".yaml", ".sql", ".csproj", ".sln", ".config", ".properties"
+    };
     public string Name => TranslationService.Get("QuickLook_TextProviderName");
     public int Priority => 5;
+    internal static bool IsKnownExtension(string extension) => KnownExtensions.Contains(extension);
+
     public bool CanPreview(string path, bool isDir)
     {
         if (isDir) return false;
-        var ext = Path.GetExtension(path).ToLower();
-        string[] txtExts = {
-            ".txt", ".log", ".cs", ".xml", ".json", ".md", ".js", ".ts", ".py",
-            ".html", ".css", ".ini", ".cfg", ".bat", ".cmd", ".sh", ".yml",
-            ".yaml", ".sql", ".csproj", ".sln", ".config", ".properties"
-        };
-        if (txtExts.Contains(ext)) return true;
+        if (IsKnownExtension(Path.GetExtension(path))) return true;
         try
         {
             var fileInfo = new FileInfo(path);

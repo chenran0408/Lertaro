@@ -1,4 +1,5 @@
 using System.IO;
+using Lertaro.PluginSdk.Abstractions;
 
 namespace Lertaro.PluginSdk.Helpers;
 
@@ -208,21 +209,87 @@ public static class SearchCategoryClassifier
             && nameOrPath.EndsWith(ShortcutExtension, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// The category a search row belongs to, answering what a path alone cannot: which provider contributed
+    /// it, whether it reports itself launchable, and where a shortcut points.
+    /// </summary>
+    /// <remarks>
+    /// This is what a filter row tests and what the quick window's filter bar narrows by, so the sidebar and
+    /// the bar cannot disagree about one row. A shortcut's target is read through
+    /// <see cref="StartMenuShortcutResolver.ResolveTargetInfo"/>, which remembers its answers: resolving walks
+    /// IShellLink, and callers run this per row on a batch the UI thread is about to paint.
+    /// </remarks>
+    public static SearchCategoryFilter? Categorize(ISearchResult? row)
+    {
+        if (row is null || string.IsNullOrEmpty(row.FullPath))
+            return Classify(null, row?.IsDir == true);
+
+        // One sidebar count pass asks for the same row's category once per type item (nine of them), and
+        // every call re-derived it from the path -- the largest single cost of the full window's counting
+        // pass. A row's path, kind and launchability do not change, so the last answer is reused; two
+        // different rows interleaving merely misses the cache. Per thread, because a count pass runs on
+        // whichever thread asked for it and never shares its rows with another one.
+        var memoRow = _memoRow;
+        if (memoRow is not null && ReferenceEquals(memoRow, row))
+            return _memoCategory;
+
+        var category = CategorizeCore(row);
+        _memoRow = row;
+        _memoCategory = category;
+        return category;
+    }
+
+    [ThreadStatic]
+    private static ISearchResult? _memoRow;
+    [ThreadStatic]
+    private static SearchCategoryFilter? _memoCategory;
+
+    private static SearchCategoryFilter? CategorizeCore(ISearchResult row)
+    {
+        if (row.IsInstantResult || row.FullPath.StartsWith(SearchableItemPathPrefix, StringComparison.OrdinalIgnoreCase))
+            return row.FullPath.StartsWith(SettingsItemPathPrefix, StringComparison.OrdinalIgnoreCase)
+                ? SearchCategoryFilter.Settings : null;
+
+        if (row.FullPath.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            || row.FullPath.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            return row.IsApplication ? SearchCategoryFilter.Application : null;
+
+        if (row.FullPath.EndsWith(ShortcutExtension, StringComparison.OrdinalIgnoreCase))
+        {
+            var target = StartMenuShortcutResolver.ResolveTargetInfo(row.FullPath);
+            if (target != null)
+                return Classify(target.Path, target.IsDirectory);
+        }
+
+        // Order matters the other way for a launchable row: the app indexer marks a Start Menu shortcut's row
+        // (and its resolved target) as an application, so the path's own kind has to be asked first or a
+        // shortcut to a document would land under 应用 simply because the shell can launch it.
+        return Classify(row.FullPath, row.IsDir)
+            ?? (row.IsApplication ? SearchCategoryFilter.Application : null);
+    }
+
+    /// <summary>
+    /// The same category as a 自定义过滤器 rule string, for callers that express a category as globs
+    /// (see <c>CustomFilterQueryTokenProvider</c>). Empty for the categories no glob can answer.
+    /// </summary>
+    public static string RuleOf(SearchCategoryFilter filter) => filter switch
+    {
+        SearchCategoryFilter.Application => Rule(ApplicationExtensions),
+        SearchCategoryFilter.Document => Rule(DocumentExtensions),
+        SearchCategoryFilter.Image => Rule(ImageExtensions),
+        SearchCategoryFilter.Audio => Rule(AudioExtensions),
+        SearchCategoryFilter.Video => Rule(VideoExtensions),
+        SearchCategoryFilter.Archive => Rule(ArchiveExtensions),
+        _ => string.Empty,
+    };
+
+    private static string Rule(string[] extensions) => string.Join("; ", extensions.Select(ext => "*" + ext));
+
     private static bool IsSettingsEntry(ReadOnlySpan<char> nameOrPath) =>
         nameOrPath.StartsWith("ms-settings:", StringComparison.OrdinalIgnoreCase)
         || nameOrPath.Contains("immersivecontrolpanel", StringComparison.OrdinalIgnoreCase)
         || nameOrPath.Contains("SystemSettings.exe", StringComparison.OrdinalIgnoreCase)
-        // A plugin-contributed searchable item has no file behind it, so the host gives it a placeholder path
-        // of the shape __SEARCHABLE_ITEM__:{ProviderType}:{Title} (see SearchableItemMapper). Every entry the
-        // system-settings provider contributes is a settings entry -- Bluetooth, Device Manager, user account
-        // control, the lot -- and they also report themselves as applications, so the provider named in that
-        // placeholder is what tells them apart from real programs.
-        || (nameOrPath.StartsWith(SearchableItemPathPrefix, StringComparison.OrdinalIgnoreCase)
-            && ProviderNameContainsSystemSettings(nameOrPath[SearchableItemPathPrefix.Length..]));
+        || nameOrPath.StartsWith(SettingsItemPathPrefix, StringComparison.OrdinalIgnoreCase);
 
-    private static bool ProviderNameContainsSystemSettings(ReadOnlySpan<char> rest)
-    {
-        var colon = rest.IndexOf(':');
-        return (colon >= 0 ? rest[..colon] : rest).Contains("SystemSettings", StringComparison.OrdinalIgnoreCase);
-    }
+    private const string SettingsItemPathPrefix = SearchableItemPathPrefix + "SystemSettingsItemProvider:";
 }

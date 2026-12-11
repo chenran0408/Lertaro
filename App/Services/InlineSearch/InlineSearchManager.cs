@@ -89,6 +89,8 @@ public class InlineSearchManager : IDisposable
         var quickSwitchBar = new QuickSwitch.QuickSwitchBarManager();
         _explorerTracker.OnExplorerActivated += (hwnd, title, className, isDesktop) => Application.Current.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (_explorerTracker.ActiveHwnd != hwnd) return;
+                _windowCreation.ObserveHost(hwnd);
                 quickSwitchBar.OnExplorerActivated(hwnd, _explorerTracker);
                 if (_window != null && _currentHostHwnd == hwnd)
                 {
@@ -97,6 +99,7 @@ public class InlineSearchManager : IDisposable
 
                 if (_explorerTracker.IsActiveWindowDialog)
                 {
+                    if (!_windowCreation.AllowsAutomaticSummon(hwnd)) return;
                     Views.Onboarding.Tips.TipCardWindow.ShowTip(
                         ViewModels.Onboarding.TipRegistry.QuickSwitch, hwnd);
                     CloseInlineSearch("ExplorerActivated (Dialog)");
@@ -144,7 +147,7 @@ public class InlineSearchManager : IDisposable
                         _window.ViewModel.Search.PerformSearch(_window.SearchBox.SearchText ?? string.Empty);
                     }
                 }
-                else if (_explorerTracker.IsActiveWindowDialog)
+                else if (_explorerTracker.IsActiveWindowDialog && _windowCreation.AllowsAutomaticSummon(_explorerTracker.ActiveHwnd))
                 {
                     EnsureWindowCreated();
                     _window?.UpdateSearchDisplay(string.Empty);
@@ -233,6 +236,12 @@ public class InlineSearchManager : IDisposable
         router.Wire();
     }
 
+    internal void DismissFromLogo()
+    {
+        _windowCreation.DismissForHost(_currentHostHwnd);
+        CloseInlineSearch("LogoMiddleClick");
+    }
+
     private void EnsureWindowCreated() => _windowCreation.EnsureWindowCreated();
 
     public bool IsExecuting { get; set; }
@@ -243,16 +252,15 @@ public class InlineSearchManager : IDisposable
     // foreground really left both Explorer and this window (i.e. it didn't just bounce back).
     private void ScheduleCloseOnExplorerDeactivated()
     {
-        if (_window == null) return;
+        if (_window == null && !_windowCreation.HasDismissedHost) return;
         var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(200) };
         timer.Tick += (s, e) =>
         {
             timer.Stop();
-            if (_window == null) return;
             if (_explorerTracker.IsExplorerOrDesktopActive) return; // focus bounced back to Explorer/Desktop
             var fg = InlineSearchWindowNativeMethods.GetForegroundWindow();
-            var self = new System.Windows.Interop.WindowInteropHelper(_window).Handle;
-            if (fg == self) return; // focus bounced back to the inline window itself
+            if (_window != null && fg == new System.Windows.Interop.WindowInteropHelper(_window).Handle) return; // focus bounced back to the inline window itself
+            _windowCreation.ObserveHost(fg);
             CloseInlineSearch("ExplorerDeactivated");
         };
         timer.Start();

@@ -74,6 +74,27 @@ public sealed class ActionsMenuExecutorTests
 
         CollectionAssert.AreEqual(new[] { "execute", "hide" }, calls);
     }
+    [StaTestMethod]
+    public void DismissingActionsOnHide_RestoresQueryWithoutTakingKeyboardFocus()
+    {
+        var calls = new List<string>();
+        var view = new FakeSearchWindow(calls);
+        using var presenter = new Lertaro.App.Services.ShellMenu.Presenter.ShellMenuPresenter(view);
+        view.SearchTextBox.Text = "report";
+        presenter.EnterActionsMode(new AppSearchResult { Name = "report", FullPath = @"C:\Docs\report.txt" });
+        Assert.IsTrue(presenter.IsInActionsMode);
+        view.SearchTextBox.Text = "location";
+
+        presenter.ExitActionsMode(restoreFocus: false);
+        presenter.ExitActionsMode();
+
+        Assert.IsFalse(presenter.IsInActionsMode);
+        Assert.IsFalse(view.IsInActionsMode);
+        Assert.AreEqual("report", view.SearchTextBox.Text);
+        Assert.AreEqual(Visibility.Collapsed, view.GridActions.Visibility);
+        Assert.DoesNotContain("focus", calls);
+    }
+
     private sealed class RecordingSearchAction(Action onExecute) : ISearchResultAction
     {
         public string GroupName => "Test";
@@ -110,7 +131,7 @@ public sealed class ActionsMenuExecutorTests
         public bool IsInActionsMode { get; set; }
 
         public void UpdateActionsLayout() { }
-        public void FocusSearch() { }
+        public void FocusSearch() => calls.Add("focus");
         public void LocateInExplorerExternal(string path) { }
         public void OpenFileOrFolderExternal(string path) { }
         public void OpenFileOrFolderAsAdminExternal(string path) { }

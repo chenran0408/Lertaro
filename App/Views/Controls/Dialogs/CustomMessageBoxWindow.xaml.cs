@@ -21,6 +21,7 @@ public partial class CustomMessageBoxWindow : AppWindow
 
         TxtTitle.Text = string.IsNullOrEmpty(caption) ? "Lertaro" : caption;
         TxtMessage.Text = messageBoxText;
+        BtnCopyError.Visibility = icon is MessageBoxImage.Error or MessageBoxImage.Warning ? Visibility.Visible : Visibility.Collapsed;
 
         SetupIcon(icon);
         SetupButtons(button);
@@ -122,6 +123,20 @@ public partial class CustomMessageBoxWindow : AppWindow
     {
         Result = MessageBoxResult.OK;
         Close();
+    }
+
+    private void BtnCopyError_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Windows.Forms.Clipboard.SetDataObject($"{TxtTitle.Text}{Environment.NewLine}{TxtMessage.Text}",
+                copy: true, retryTimes: 5, retryDelay: 50);
+        }
+        catch (System.Runtime.InteropServices.ExternalException ex)
+        {
+            Core.Logger.Log($"[MessageBox] Could not copy error details: {ex.Message}", Core.LogLevel.Warn);
+            BtnCopyError.ToolTip = ex.Message;
+        }
     }
 
     private void BtnCancel_Click(object sender, RoutedEventArgs e)

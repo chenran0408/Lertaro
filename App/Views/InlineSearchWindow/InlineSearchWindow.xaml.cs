@@ -156,7 +156,11 @@ public partial class InlineSearchWindow : Views.Controls.AppWindow, ISearchWindo
                 // repopulate Results. Re-queuing here closes that gap regardless of what caused the miss.
                 _inputHandler.QueueResultsLayoutUpdate();
             }
-
+            else
+            {
+                // A parked menu would consume the first Explorer keystroke before it can summon the card.
+                _menuPresenter.ExitActionsMode(restoreFocus: false);
+            }
         };
 
         this.SourceInitialized += (s, e) =>

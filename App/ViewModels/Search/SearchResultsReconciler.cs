@@ -89,6 +89,8 @@ internal static class SearchResultsReconciler
             live[i].InstantResultActionArgument = target[i].InstantResultActionArgument;
             live[i].InstantResultOnExecute = target[i].InstantResultOnExecute;
             live[i].InstantResultOnExecuteFunc = target[i].InstantResultOnExecuteFunc;
+            live[i].InstantResultOnExecuteAsync = target[i].InstantResultOnExecuteAsync;
+            live[i].SuppressPreview = target[i].SuppressPreview;
             live[i].TabCompletion = target[i].TabCompletion;
             // Read by the full window's type filter, from the freshly-built list rather than from the
             // displayed one, so a stale value here is currently benign -- kept in step anyway so a future
