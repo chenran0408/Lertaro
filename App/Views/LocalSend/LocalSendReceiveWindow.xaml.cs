@@ -126,6 +126,7 @@ public partial class LocalSendReceiveWindow : Controls.AppWindow
         // for a response that can no longer come. Respond is a TrySetResult, so declining on a window
         // that already answered is a no-op.
         if (!_isCompleted && !string.IsNullOrEmpty(_requestArgs.SessionId)) _requestArgs.Respond(false);
+        if (_isTextMessage) _requestArgs.Respond(true);
         if (!string.IsNullOrEmpty(_requestArgs.SessionId)) LocalSendServiceManager.Instance.UnregisterSession(_requestArgs.SessionId);
     }
     private void BtnDecline_Click(object sender, RoutedEventArgs e) { _requestArgs.Respond(false); Close(); }

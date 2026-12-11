@@ -138,7 +138,18 @@ public sealed class LocalSendSendViewModel : ViewModelBase, IDisposable
         }
         CurrentStep = 1;
     }
-    public void ReturnToStep0() => CurrentStep = 0;
+    public void ReturnToStep0()
+    {
+        if (IsSending) return;
+        _pendingProgress = null;
+        _progressTracker.Items.Clear();
+        _isFromAction = false;
+        OnPropertyChanged(nameof(IsFromAction));
+        SpeedText = string.Empty;
+        LastSendResult = LocalSendSendResult.Success;
+        CurrentStep = 0;
+        NotifyTransferListChanged();
+    }
     public bool IsSending { get => _isSending; private set => SetProperty(ref _isSending, value); }
     private LocalSendTransferStage _transferStage = LocalSendTransferStage.Transferring;
     public LocalSendTransferStage TransferStage { get => _transferStage; private set => SetProperty(ref _transferStage, value); }
@@ -160,7 +171,7 @@ public sealed class LocalSendSendViewModel : ViewModelBase, IDisposable
         _failedDevices.Clear();
         IsSending = true;
         OnPropertyChanged(nameof(CanRetryFailed));
-        TransferStage = LocalSendTransferStage.Transferring;
+        TransferStage = LocalSendTransferStage.WaitingForConfirmation;
         // The window stays open after a transfer, so without this every batch in the session leaked its
         // source (and the kernel event it allocates lazily) until the view-model was disposed.
         _cts?.Dispose();

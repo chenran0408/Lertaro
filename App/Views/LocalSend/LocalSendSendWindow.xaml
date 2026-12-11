@@ -34,7 +34,7 @@
             <Grid Grid.Row="1">
                 <local:LocalSendCollectPanel x:Name="CollectPanel" CloseRequested="Panel_CloseRequested"/>
                 <local:LocalSendDevicePanel x:Name="DevicePanel" BackRequested="DevicePanel_BackRequested" SendRequested="DevicePanel_SendRequested"/>
-                <local:LocalSendSendProgressPanel x:Name="ProgressPanel" ActionRequested="ProgressPanel_ActionRequested"/>
+                <local:LocalSendSendProgressPanel x:Name="ProgressPanel" ActionRequested="ProgressPanel_ActionRequested" BackRequested="ProgressPanel_BackRequested"/>
             </Grid>
         </Grid>
     </Grid>

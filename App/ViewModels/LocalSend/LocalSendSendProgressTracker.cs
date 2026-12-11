@@ -43,6 +43,11 @@ internal sealed class LocalSendSendProgressTracker
 
     internal void UpdateProgress(LocalSendSendProgressArgs args, string waitingText)
     {
+        if (args.Stage == LocalSendTransferStage.WaitingForConfirmation && args.FileIndex == 0)
+        {
+            MarkPending(waitingText);
+            return;
+        }
         if (!TryGet(args.FileIndex, out var item)) return;
         item.ShowProgress = true;
         var limit = args.Stage == LocalSendTransferStage.CalculatingChecksum ? 100 : 99;

@@ -129,6 +129,8 @@ public partial class LocalSendSendWindow : Controls.AppWindow
         UpdateStep2UiState();
     }
 
+    private void ProgressPanel_BackRequested(object? sender, EventArgs e) => _vm.ReturnToStep0();
+
     private void ProgressPanel_ActionRequested(object? sender, EventArgs e)
     {
         if (_vm.IsSending)
