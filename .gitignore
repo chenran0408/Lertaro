@@ -132,3 +132,6 @@ Site/.vitepress/public/logo.webp
 /.codebase-memory/
 /work/
 /work-dotnet-home/
+
+# Local dotnet CLI home cache
+.dotnet-home/
