@@ -5,13 +5,13 @@
     <CornerRadius x:Key="CornerRadiusPopover">10</CornerRadius>
 
     <!-- List rows, buttons, tooltips, and other controls that live inside a window/card -->
-    <CornerRadius x:Key="CornerRadiusControl">8</CornerRadius>
+    <CornerRadius x:Key="CornerRadiusControl">6</CornerRadius>
 
     <!-- Top-level card window outer chrome (search/settings/quick-look) -->
-    <CornerRadius x:Key="CornerRadiusWindow">10</CornerRadius>
+    <CornerRadius x:Key="CornerRadiusWindow">12</CornerRadius>
     <!-- Header/footer bands sit one BorderThickness inside the window's own CornerRadiusWindow so
          their rounded corners stay flush with the outer border rather than showing a visible seam. -->
-    <CornerRadius x:Key="CornerRadiusWindowTop">9,9,0,0</CornerRadius>
-    <CornerRadius x:Key="CornerRadiusWindowBottom">0,0,9,9</CornerRadius>
+    <CornerRadius x:Key="CornerRadiusWindowTop">11,11,0,0</CornerRadius>
+    <CornerRadius x:Key="CornerRadiusWindowBottom">0,0,11,11</CornerRadius>
 
 </ResourceDictionary>

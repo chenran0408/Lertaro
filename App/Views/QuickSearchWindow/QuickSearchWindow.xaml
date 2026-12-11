@@ -30,7 +30,7 @@
              Lertaro logo in the search box, so a press anywhere on the card - its edge and its empty
              results area included - must do nothing at all. See QuickSearchWindow.xaml.cs for the logo's
              own gate. -->
-        <Grid x:Name="SearchContentFrame" Margin="12">
+        <Grid x:Name="SearchContentFrame" Margin="8">
                 <Grid x:Name="SearchContent" Width="{Binding SearchBarWidth}">
             <Grid.RowDefinitions>
                 <!-- Search bar -->
@@ -55,8 +55,8 @@
             <Rectangle x:Name="ResultsSeparator"
                        Grid.Row="1"
                        Height="1"
-                       Margin="8,5,8,3"
-                       Fill="{DynamicResource BorderColor}"
+                       Margin="4,6,4,2"
+                       Fill="{DynamicResource SeparatorBrush}"
                        Visibility="{Binding ResultsSeparatorVisibility}"/>
 
             <Border Grid.Row="2" Grid.RowSpan="2" Background="Transparent"/>

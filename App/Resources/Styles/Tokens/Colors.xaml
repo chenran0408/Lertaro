@@ -7,8 +7,8 @@
          cross-key composites and shared effect/shape resources. -->
 
     <!-- Shared soft shadow for custom popups (menus and tooltips keep the system drop shadow). -->
-    <DropShadowEffect x:Key="PopoverShadowEffect" BlurRadius="24" ShadowDepth="8" Direction="270"
-                      Color="{DynamicResource ShadowColor}" Opacity="0.14" RenderingBias="Performance"/>
+    <DropShadowEffect x:Key="PopoverShadowEffect" BlurRadius="20" ShadowDepth="6" Direction="270"
+                      Color="{DynamicResource ShadowColor}" Opacity="0.12" RenderingBias="Performance"/>
 
     <!-- Fluent keyboard focus ring: a 2px accent ring with a 1px surface-colored gap, so it reads
          on any fill. Both colors come from the theme; dark themes invert automatically. -->
@@ -17,8 +17,8 @@
             <Setter.Value>
                 <ControlTemplate>
                     <Grid Margin="-3">
-                        <Rectangle StrokeThickness="2" Stroke="{DynamicResource AccentColor}" RadiusX="8" RadiusY="8"/>
-                        <Rectangle Margin="1.5" StrokeThickness="1" Stroke="{DynamicResource ContentBg}" RadiusX="7" RadiusY="7"/>
+                        <Rectangle StrokeThickness="2" Stroke="{DynamicResource AccentColor}" RadiusX="7" RadiusY="7"/>
+                        <Rectangle Margin="1.5" StrokeThickness="1" Stroke="{DynamicResource ContentBg}" RadiusX="6" RadiusY="6"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

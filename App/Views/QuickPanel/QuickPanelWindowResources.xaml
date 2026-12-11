@@ -51,7 +51,7 @@
                         <Rectangle x:Name="AccentBar" Width="3" HorizontalAlignment="Left"
                                    RadiusX="1.5" RadiusY="1.5" Fill="Transparent" Margin="0,2"/>
                         <Border x:Name="ItemBorder" Background="Transparent"
-                                CornerRadius="6" Margin="2,2,6,2" Padding="4,0,12,0" Cursor="Hand">
+                                CornerRadius="{DynamicResource CornerRadiusControl}" Margin="2,2,6,2" Padding="4,0,12,0" Cursor="Hand">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
                     </Grid>
@@ -133,7 +133,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="4">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="{DynamicResource CornerRadiusControl}">
                         <TextBlock x:Name="Glyph" Text="&#xE8FD;" FontFamily="{DynamicResource AppIconFontFamily}"
                                    FontSize="10" Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=SecondaryForegroundBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -194,7 +194,6 @@
         </Grid>
     </DataTemplate>
 
-    <!-- A thin outline marks the active tile without covering its icon or the panel background. -->
     <Style x:Key="QuickPanelTileStyle" TargetType="ListBoxItem">
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Margin" Value="0"/>
@@ -212,15 +211,16 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Border x:Name="TileBorder" Background="Transparent" BorderBrush="Transparent"
-                            BorderThickness="1" CornerRadius="6" Margin="2" Padding="1" Cursor="Hand">
+                            BorderThickness="1" CornerRadius="{DynamicResource CornerRadiusControl}" Margin="2" Padding="1" Cursor="Hand">
                         <ContentPresenter/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+                            <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource ItemHover}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource AccentBarColor}"/>
+                            <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource ItemSelected}"/>
+                            <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource SeparatorBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

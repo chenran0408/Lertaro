@@ -47,7 +47,8 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
+                        <TextBlock FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=SecondaryForegroundBrush}"
                                    VerticalAlignment="Center" Text="{Binding Title}"
                                    Visibility="{Binding ShowsHeading, Converter={StaticResource BoolToVis}}"/>
                         <TextBlock FontSize="12" Margin="6,0,0,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=SecondaryForegroundBrush}"
@@ -58,7 +59,7 @@
                                Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=SecondaryForegroundBrush}" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" Text="{Binding FolderPath}"/>
                     <Border Grid.Column="2" Height="1" Margin="10,0,10,0" VerticalAlignment="Center"
-                            Background="{DynamicResource BorderColor}"/>
+                            Background="{DynamicResource SeparatorBrush}"/>
                 </Grid>
             </ToggleButton>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -74,7 +75,7 @@
 
     <Style x:Key="QuickPanelGroupExpanderStyle" TargetType="Expander">
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
-            <Border x:Name="DropOutline" BorderThickness="1" CornerRadius="6" BorderBrush="Transparent" Background="Transparent">
+            <Border x:Name="DropOutline" BorderThickness="1" CornerRadius="{DynamicResource CornerRadiusControl}" BorderBrush="Transparent" Background="Transparent">
                 <StackPanel>
                     <ContentPresenter Content="{TemplateBinding Header}"
                                       ContentTemplate="{TemplateBinding HeaderTemplate}"/>

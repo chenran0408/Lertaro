@@ -19,65 +19,59 @@
                 <ResourceDictionary Source="../../Resources/Styles/Windows/SettingsWindow.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <Style x:Key="LaunchItemCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Margin" Value="2"/>
-            <Setter Property="Height" Value="92"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusControl}"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource ControlHoverBackground}"/>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="LaunchItemMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource RuleIconButton}">
-            <Setter Property="Width" Value="22"/>
-            <Setter Property="Height" Value="22"/>
-            <Setter Property="Margin" Value="3"/>
-            <Setter Property="FontFamily" Value="{DynamicResource AppUiFontFamily}"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Panel.ZIndex" Value="2"/>
-            <Setter Property="Visibility" Value="Collapsed"/>
-            <Style.Triggers>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding DataContext.IsManualLaunchSourceSelected, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True"/>
-                        <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type Border}}, Path=IsMouseOver}" Value="True"/>
-                    </MultiDataTrigger.Conditions>
-                    <Setter Property="Visibility" Value="Visible"/>
-                </MultiDataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="LaunchItemContainerStyle" TargetType="ListViewItem">
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusRing}"/>
-            <Setter Property="LayoutTransform">
-                <Setter.Value>
-                    <ScaleTransform ScaleX="{Binding DataContext.LaunchPanelItemScale, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
-                                    ScaleY="{Binding DataContext.LaunchPanelItemScale, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"/>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListViewItem">
-                        <Border x:Name="SelectionOverlay" Background="Transparent"
-                                CornerRadius="{StaticResource CornerRadiusControl}" Margin="2" Padding="2" Cursor="Hand">
-                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="SelectionOverlay" Property="Background" Value="{DynamicResource ControlHoverBackground}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="SelectionOverlay" Property="Background" Value="{DynamicResource ItemSelected}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Margin" Value="2"/>
+                <Setter Property="Height" Value="92"/>
+                <Setter Property="Cursor" Value="Hand"/>
+            </Style>
+            <Style x:Key="LaunchItemMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource RuleIconButton}">
+                <Setter Property="Width" Value="22"/>
+                <Setter Property="Height" Value="22"/>
+                <Setter Property="Margin" Value="3,1,0,1"/>
+                <Setter Property="FontFamily" Value="{DynamicResource AppUiFontFamily}"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers>
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding DataContext.IsManualLaunchSourceSelected, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True"/>
+                            <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type Border}}, Path=IsMouseOver}" Value="True"/>
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Visibility" Value="Visible"/>
+                    </MultiDataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="LaunchItemContainerStyle" TargetType="ListViewItem">
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="0"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusRing}"/>
+                <Setter Property="LayoutTransform">
+                    <Setter.Value>
+                        <ScaleTransform ScaleX="{Binding DataContext.LaunchPanelItemScale, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                        ScaleY="{Binding DataContext.LaunchPanelItemScale, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"/>
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListViewItem">
+                            <Border x:Name="SelectionOverlay" Background="Transparent" BorderThickness="1"
+                                    CornerRadius="8" Margin="2" Padding="1" Cursor="Hand">
+                                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="SelectionOverlay" Property="Background" Value="{DynamicResource ControlHoverBackground}"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="SelectionOverlay" Property="Background" Value="{DynamicResource ItemSelected}"/>
+                                    <Setter TargetName="SelectionOverlay" Property="BorderBrush" Value="{DynamicResource BadgeBorderBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -109,90 +103,97 @@
                                 helpers:DragReorder.IsHandle="True"
                                 MouseLeftButtonUp="LaunchItem_MouseLeftButtonUp"
                                 PreviewMouseRightButtonUp="LaunchItem_PreviewMouseRightButtonUp">
-                            <Grid>
-                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Border Width="56" Height="56" Padding="4">
-                                        <Grid>
-                                            <Image Source="{Binding Icon}" Stretch="Uniform"
-                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
-                                            <Border Visibility="{Binding ShortcutVisibility}"
-                                                    HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                                                    Margin="0" CornerRadius="4"
-                                                    Background="{DynamicResource ControlHoverBackground}"
-                                                    Panel.ZIndex="1" IsHitTestVisible="False">
-                                                <TextBlock Text="{Binding ShortcutHint}" Padding="4,1"
-                                                           Foreground="{DynamicResource ShortcutColor}"
-                                                           FontSize="12" FontWeight="SemiBold"/>
-                                            </Border>
-                                        </Grid>
+                            <StackPanel>
+                                <DockPanel Height="24">
+                                    <Button DockPanel.Dock="Left" Content="&#xE712;" FontFamily="{DynamicResource AppIconFontFamily}"
+                                            Style="{StaticResource LaunchItemMenuButtonStyle}" VerticalAlignment="Top"
+                                            Click="LaunchItemMenu_Click">
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[QuickLaunch_Edit]}"
+                                                          Click="EditLaunchItem_Click">
+                                                    <MenuItem.Icon>
+                                                        <TextBlock Text="&#xE70F;" FontFamily="{DynamicResource AppIconFontFamily}" Foreground="{DynamicResource TextPrimary}"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
+                                                <MenuItem Header="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[QuickLaunch_Remove]}"
+                                                          Click="DeleteLaunchItem_Click">
+                                                    <MenuItem.Icon>
+                                                        <TextBlock Text="&#xE74D;" FontFamily="{DynamicResource AppIconFontFamily}" Foreground="{DynamicResource TextPrimary}"/>
+                                                    </MenuItem.Icon>
+                                                </MenuItem>
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+                                    <Border Visibility="{Binding ShortcutVisibility}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                            Margin="0,4,5,0" Padding="4,1" CornerRadius="4" BorderThickness="1"
+                                            Background="{DynamicResource BadgeBackground}" BorderBrush="{DynamicResource BadgeBorderBrush}"
+                                            IsHitTestVisible="False">
+                                        <TextBlock Text="{Binding ShortcutHint}" FontSize="10" Foreground="{DynamicResource BadgeText}"/>
                                     </Border>
-                                    <ScrollViewer Width="94" Height="30" Margin="0,5,0,0"
-                                                  HorizontalContentAlignment="Center"
-                                                  HorizontalScrollBarVisibility="Hidden"
-                                                  VerticalScrollBarVisibility="Disabled" Focusable="False"
-                                                  converters:ScrollViewerHelper.BubbleMouseWheel="True">
-                                        <TextBlock Text="{Binding Name}" Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=ForegroundBrush}"
-                                                   FontSize="14" TextWrapping="NoWrap" TextTrimming="None"
-                                                   HorizontalAlignment="Center" TextAlignment="Center"
-                                                   helpers:MarqueeBehavior.EnableMarquee="{Binding RelativeSource={RelativeSource AncestorType={x:Type Border}}, Path=IsMouseOver}"/>
-                                    </ScrollViewer>
-                                </StackPanel>
-                                <Button Content="&#xE712;" FontFamily="{DynamicResource AppIconFontFamily}" Style="{StaticResource LaunchItemMenuButtonStyle}"
-                                        HorizontalAlignment="Right" VerticalAlignment="Top"
-                                        Click="LaunchItemMenu_Click">
-                                    <Button.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[QuickLaunch_Edit]}"
-                                                      Click="EditLaunchItem_Click">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Text="&#xE70F;" FontFamily="{DynamicResource AppIconFontFamily}" Foreground="{DynamicResource TextPrimary}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Header="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[QuickLaunch_Remove]}"
-                                                      Click="DeleteLaunchItem_Click">
-                                                <MenuItem.Icon>
-                                                    <TextBlock Text="&#xE74D;" FontFamily="{DynamicResource AppIconFontFamily}" Foreground="{DynamicResource TextPrimary}"/>
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                        </ContextMenu>
-                                    </Button.ContextMenu>
-                                </Button>
-                            </Grid>
+                                </DockPanel>
+                                <Image Source="{Binding Icon}" Width="38" Height="38" Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <ScrollViewer MaxWidth="94" Height="24" Margin="0,6,0,0"
+                                              HorizontalContentAlignment="Center"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Disabled" Focusable="False"
+                                              converters:ScrollViewerHelper.BubbleMouseWheel="True">
+                                    <TextBlock Text="{Binding Name}" Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=ForegroundBrush}"
+                                               FontSize="12.5" TextWrapping="NoWrap" TextTrimming="None"
+                                               HorizontalAlignment="Center" TextAlignment="Center"
+                                               helpers:MarqueeBehavior.EnableMarquee="{Binding RelativeSource={RelativeSource AncestorType={x:Type Border}}, Path=IsMouseOver}"/>
+                                </ScrollViewer>
+                            </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>
             <ctrl:TabStripScrollView Grid.Row="1" Height="38" Margin="8,0,8,2"
                                      Visibility="{Binding HasMultipleLaunchSources, Converter={StaticResource BoolToVis}}">
-                <ItemsControl x:Name="LaunchSourceTabs" ItemsSource="{Binding LaunchSources}" HorizontalAlignment="Center">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal"/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button x:Name="LaunchSourceButton" MinWidth="44" Height="32" Margin="2,0"
-                                    AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Name}"
-                                    Command="{Binding DataContext.SelectLaunchSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource TabHeaderButtonStyle}">
-                                        <Setter Property="Padding" Value="10,2"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentBlue}"/>
-                                                <Setter Property="Background" Value="{DynamicResource HoverBackground}"/>
-                                                <Setter Property="FontWeight" Value="SemiBold"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                                <TextBlock Text="{Binding Name}" MaxWidth="156" TextTrimming="CharacterEllipsis"/>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <Border Background="{DynamicResource BadgeBackground}" CornerRadius="8" Padding="3"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <ItemsControl x:Name="LaunchSourceTabs" ItemsSource="{Binding LaunchSources}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button x:Name="LaunchSourceButton" MinWidth="44" Height="28" Margin="1,0"
+                                        AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Name}"
+                                        Command="{Binding DataContext.SelectLaunchSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource TabHeaderButtonStyle}">
+                                            <Setter Property="Padding" Value="10,2"/>
+                                            <Setter Property="FontSize" Value="12"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                                                                CornerRadius="{StaticResource CornerRadiusControl}">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                                                    <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="{Binding Name}" MaxWidth="156" TextTrimming="CharacterEllipsis"/>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
             </ctrl:TabStripScrollView>
         </Grid>
     </Border>

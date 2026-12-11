@@ -67,7 +67,7 @@
                         <Rectangle x:Name="AccentBar" Width="3" HorizontalAlignment="Left"
                                    RadiusX="1.5" RadiusY="1.5" Fill="Transparent" Margin="0,4"/>
                         <Border x:Name="ItemBorder" CornerRadius="{StaticResource CornerRadiusControl}"
-                                Background="Transparent" Padding="16,11" Margin="8,2,8,2">
+                                Background="Transparent" Padding="12,7" Margin="8,1.5,8,1.5">
                             <ContentPresenter/>
                         </Border>
                     </Grid>
@@ -76,7 +76,7 @@
                             <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SidebarHover}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SidebarHover}"/>
+                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SidebarSelected}"/>
                             <Setter TargetName="AccentBar" Property="Fill" Value="{DynamicResource AccentBarColor}"/>
                             <Setter Property="Foreground" Value="{DynamicResource SidebarTextActive}"/>
                             <Setter Property="TextElement.Foreground" Value="{DynamicResource SidebarTextActive}"/>

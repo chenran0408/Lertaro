@@ -18,7 +18,7 @@
 			     than Stretched, so its row sizes to this content's own natural/desired height: this
 			     margin change is what actually shrinks that row, per ActionFlyoutItems.CreateNonInteractiveItem's
 			     own comment on why MinHeight alone can't do it. -->
-			<Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlBorderBrush}" Height="1" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="0,1"
+			<Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SeparatorBrush}" Height="1" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="0,1"
                     Visibility="{Binding IsSeparator, Converter={StaticResource BoolToVis}}"/>
 
 			<!-- No explicit Height here (and no VerticalAlignment="Center" on the root Grid above): the
@@ -31,14 +31,15 @@
 			     truth entirely, and a section header row cannot land off-center. -->
 			<Border Visibility="{Binding SectionHeaderVisibility}" VerticalAlignment="Stretch">
 				<TextBlock Text="{Binding SectionTitle}"
-                       Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center"
-                       Margin="0">
+                       Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=SecondaryForegroundBrush}"
+                       FontWeight="SemiBold" VerticalAlignment="Center"
+                       Margin="4,0,0,0">
 					<TextBlock.Style>
 						<Style TargetType="TextBlock">
-							<Setter Property="FontSize" Value="14"/>
+							<Setter Property="FontSize" Value="12"/>
 							<Style.Triggers>
 								<DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=Title}" Value="Lertaro">
-									<Setter Property="FontSize" Value="{Binding ScaledSectionFontSize}"/>
+									<Setter Property="FontSize" Value="11.5"/>
 								</DataTrigger>
 							</Style.Triggers>
 						</Style>

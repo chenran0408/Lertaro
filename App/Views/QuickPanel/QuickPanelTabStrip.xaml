@@ -50,18 +50,24 @@
                                     helpers:DragReorder.IsHandle="True">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource TabHeaderButtonStyle}">
-                                        <!-- Two points down from the settings window's own tabs, which is
-                                             where that style is sized for. This panel is a quarter of the
-                                             window it docks to, and a 14pt strip stood taller than the
-                                             group headings under it.
-                                             Padding on all four sides, not just under: these are the
-                                             smallest tabs in the app, and the padding is the target now
-                                             that the style's template actually hit-tests it. The gap
-                                             between tabs absorbs the width, so nothing moves. -->
-                                        <Setter Property="FontSize" Value="14"/>
-                                        <Setter Property="Padding" Value="6,3,6,8"/>
+                                        <Setter Property="FontSize" Value="12"/>
+                                        <Setter Property="Padding" Value="8,4"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                                                            CornerRadius="{StaticResource CornerRadiusControl}">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
                                         <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource ItemHover}"/>
+                                            </Trigger>
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource ItemSelected}"/>
                                                 <Setter Property="Foreground" Value="{DynamicResource AccentBlue}"/>
                                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                             </DataTrigger>
@@ -74,23 +80,12 @@
                                  strip, not about them. Same glyph and the same treatment the startup
                                  panel's own close carries. -->
                             <Button Content="&#xE711;" Command="{Binding CloseCommand}"
-                                    Margin="6,0,0,7" Width="13" Height="13" FontSize="8"
+                                    Margin="4,0,0,0" Width="16" Height="16" FontSize="8"
                                     ToolTip="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[QuickPanel_CloseWorkspaceTooltip]}"
                                     AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
-                                    VerticalAlignment="Bottom"
+                                    VerticalAlignment="Center"
                                     Style="{StaticResource QuickPanelTabCloseStyle}"/>
                         </StackPanel>
-                        <Border>
-                            <Border.Style>
-                                <Style TargetType="Border" BasedOn="{StaticResource TabUnderlineStyle}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                        </Border>
                     </StackPanel>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

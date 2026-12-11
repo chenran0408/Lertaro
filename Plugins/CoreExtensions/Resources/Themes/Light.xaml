@@ -8,64 +8,64 @@
     <sys:Double x:Key="WindowOpacity">1.0</sys:Double>
 
     <SolidColorBrush x:Key="CardBackground" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="CardBorderBrush" Color="#D9E1ED"/>
-    <SolidColorBrush x:Key="TextPrimary" Color="#1D283A"/>
-    <SolidColorBrush x:Key="TextSecondary" Color="#4D6077"/>
-    <SolidColorBrush x:Key="AccentBlue" Color="#245CC5"/>
-    <SolidColorBrush x:Key="HoverBackground" Color="#E7EDF5"/>
-    <SolidColorBrush x:Key="SeparatorBrush" Color="#DBE3EE"/>
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#E6E8EC"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="#1D2129"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#5F697B"/>
+    <SolidColorBrush x:Key="AccentBlue" Color="#0964DC"/>
+    <SolidColorBrush x:Key="HoverBackground" Color="#EFF1F5"/>
+    <SolidColorBrush x:Key="SeparatorBrush" Color="#E6E8EC"/>
     <SolidColorBrush x:Key="FolderIconColor" Color="#B96505"/>
     <SolidColorBrush x:Key="FileIconColor" Color="#5D5D5D"/>
-    <SolidColorBrush x:Key="ShortcutColor" Color="#5D5D5D"/>
+    <SolidColorBrush x:Key="ShortcutColor" Color="#626976"/>
     <SolidColorBrush x:Key="ControlBackground" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="ControlBorderBrush" Color="#6D7B8E"/>
-    <SolidColorBrush x:Key="ControlHoverBackground" Color="#E8EEF7"/>
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#818793"/>
+    <SolidColorBrush x:Key="ControlHoverBackground" Color="#EFF1F5"/>
     <SolidColorBrush x:Key="ControlDisabledBackground" Color="#F2F5F9"/>
     <SolidColorBrush x:Key="ControlDisabledBorderBrush" Color="#DCE4EE"/>
-    <SolidColorBrush x:Key="ControlDisabledForeground" Color="#79879A"/>
+    <SolidColorBrush x:Key="ControlDisabledForeground" Color="#98A2B3"/>
     <SolidColorBrush x:Key="SpinnerTrackBrush" Color="#DCE5F1"/>
     <SolidColorBrush x:Key="MenuBackground" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="MenuBorderBrush" Color="#D1DBE8"/>
-    <SolidColorBrush x:Key="MenuText" Color="#1D283A"/>
-    <SolidColorBrush x:Key="MenuDisabledText" Color="#778599"/>
-    <SolidColorBrush x:Key="WindowChromeText" Color="#4D6077"/>
-    <SolidColorBrush x:Key="WindowControlHover" Color="#E6ECF5"/>
-    <SolidColorBrush x:Key="ActionsHeaderBg" Color="#F0F4FA"/>
+    <SolidColorBrush x:Key="MenuBorderBrush" Color="#DDE1E7"/>
+    <SolidColorBrush x:Key="MenuText" Color="#1D2129"/>
+    <SolidColorBrush x:Key="MenuDisabledText" Color="#98A2B3"/>
+    <SolidColorBrush x:Key="WindowChromeText" Color="#667085"/>
+    <SolidColorBrush x:Key="WindowControlHover" Color="#EFF1F5"/>
+    <SolidColorBrush x:Key="ActionsHeaderBg" Color="#F7F8FA"/>
     <SolidColorBrush x:Key="SettingsCardBackground" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#D9E1ED"/>
-    <SolidColorBrush x:Key="SettingsRowBorderBrush" Color="#E5EBF3"/>
-    <SolidColorBrush x:Key="HeaderColumnBg" Color="#EBF1F8"/>
-    <SolidColorBrush x:Key="HeaderColumnText" Color="#4D6077"/>
-    <SolidColorBrush x:Key="WindowBorderBrush" Color="#C9D5E4"/>
-    <SolidColorBrush x:Key="SidebarBg" Color="#EDF2F8"/>
-    <SolidColorBrush x:Key="SidebarHover" Color="#E1E9F4"/>
-    <SolidColorBrush x:Key="SidebarSelected" Color="#DCE9FD"/>
-    <SolidColorBrush x:Key="SidebarText" Color="#30415A"/>
-    <SolidColorBrush x:Key="SidebarTextActive" Color="#172C4C"/>
-    <SolidColorBrush x:Key="SidebarAccent" Color="#245CC5"/>
-    <SolidColorBrush x:Key="ContentBg" Color="#F5F8FC"/>
-    <SolidColorBrush x:Key="HeaderBg" Color="#F9FBFE"/>
-    <SolidColorBrush x:Key="ItemHover" Color="#E8EEF7"/>
-    <SolidColorBrush x:Key="ItemSelected" Color="#DCE9FD"/>
-    <SolidColorBrush x:Key="AccentBarColor" Color="#245CC5"/>
-    <SolidColorBrush x:Key="BorderColor" Color="#D9E1ED"/>
-    <SolidColorBrush x:Key="AccentColor" Color="#245CC5"/>
-    <SolidColorBrush x:Key="TextPrimary2" Color="#1D283A"/>
-    <SolidColorBrush x:Key="TextSecondary2" Color="#4D6077"/>
-    <SolidColorBrush x:Key="StatusBarBg" Color="#F0F4FA"/>
-    <SolidColorBrush x:Key="IconMutedBrush" Color="#52647C"/>
+    <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#E6E8EC"/>
+    <SolidColorBrush x:Key="SettingsRowBorderBrush" Color="#EEF0F3"/>
+    <SolidColorBrush x:Key="HeaderColumnBg" Color="#F4F5F7"/>
+    <SolidColorBrush x:Key="HeaderColumnText" Color="#667085"/>
+    <SolidColorBrush x:Key="WindowBorderBrush" Color="#D5D9E0"/>
+    <SolidColorBrush x:Key="SidebarBg" Color="#F2F4F7"/>
+    <SolidColorBrush x:Key="SidebarHover" Color="#E8ECF2"/>
+    <SolidColorBrush x:Key="SidebarSelected" Color="#E6F0FF"/>
+    <SolidColorBrush x:Key="SidebarText" Color="#344054"/>
+    <SolidColorBrush x:Key="SidebarTextActive" Color="#0F172A"/>
+    <SolidColorBrush x:Key="SidebarAccent" Color="#1677FF"/>
+    <SolidColorBrush x:Key="ContentBg" Color="#F7F8FA"/>
+    <SolidColorBrush x:Key="HeaderBg" Color="#FCFCFD"/>
+    <SolidColorBrush x:Key="ItemHover" Color="#EFF1F5"/>
+    <SolidColorBrush x:Key="ItemSelected" Color="#E6F0FF"/>
+    <SolidColorBrush x:Key="AccentBarColor" Color="#1677FF"/>
+    <SolidColorBrush x:Key="BorderColor" Color="#E6E8EC"/>
+    <SolidColorBrush x:Key="AccentColor" Color="#0964DC"/>
+    <SolidColorBrush x:Key="TextPrimary2" Color="#1D2129"/>
+    <SolidColorBrush x:Key="TextSecondary2" Color="#5F697B"/>
+    <SolidColorBrush x:Key="StatusBarBg" Color="#F5F6F8"/>
+    <SolidColorBrush x:Key="IconMutedBrush" Color="#6B7280"/>
     <SolidColorBrush x:Key="SuccessBrush" Color="#388A34"/>
     <SolidColorBrush x:Key="WarningBrush" Color="#855F02"/>
     <SolidColorBrush x:Key="WarningBackground" Color="#FDF6E3"/>
     <SolidColorBrush x:Key="WarningBorderBrush" Color="#F0DFA0"/>
     <!-- VS Code's generic Badge component is a neutral gray pill with dark text, not accent-colored
          (activityBarBadge is the one that's blue, a different, more specific component). -->
-    <SolidColorBrush x:Key="BadgeBackground" Color="#E5ECF6"/>
-    <SolidColorBrush x:Key="BadgeBorderBrush" Color="#D5DFED"/>
-    <SolidColorBrush x:Key="BadgeText" Color="#3E526F"/>
+    <SolidColorBrush x:Key="BadgeBackground" Color="#F0F2F5"/>
+    <SolidColorBrush x:Key="BadgeBorderBrush" Color="#E2E5EB"/>
+    <SolidColorBrush x:Key="BadgeText" Color="#4E5969"/>
     <SolidColorBrush x:Key="PrimaryButtonText" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="PrimaryButtonHoverBackground" Color="#1E51AE"/>
-    <SolidColorBrush x:Key="PrimaryButtonPressedBackground" Color="#19438F"/>
+    <SolidColorBrush x:Key="PrimaryButtonHoverBackground" Color="#0958D9"/>
+    <SolidColorBrush x:Key="PrimaryButtonPressedBackground" Color="#003EB3"/>
 
     <SolidColorBrush x:Key="SecondaryButtonText" Color="#31445E"/>
     <SolidColorBrush x:Key="SecondaryButtonHoverText" Color="#172C4C"/>
@@ -93,11 +93,11 @@
     <!-- Dynamic icon colors for sidebar and plugins -->
     <SolidColorBrush x:Key="VideoIconColor" Color="#D44189"/>
     <SolidColorBrush x:Key="ArchiveIconColor" Color="#8A5CF5"/>
-    <SolidColorBrush x:Key="DefaultPluginIconColor" Color="#245CC5"/>
+    <SolidColorBrush x:Key="DefaultPluginIconColor" Color="#1677FF"/>
 
-    <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="#718097"/>
-    <SolidColorBrush x:Key="ScrollBarThumbHover" Color="#65748B"/>
-    <SolidColorBrush x:Key="ScrollBarThumbDragging" Color="#596982"/>
+    <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="#818793"/>
+    <SolidColorBrush x:Key="ScrollBarThumbHover" Color="#747B87"/>
+    <SolidColorBrush x:Key="ScrollBarThumbDragging" Color="#686F7C"/>
     <SolidColorBrush x:Key="CloseButtonHoverBg" Color="#E81123"/>
     <SolidColorBrush x:Key="CalculatorIconColor" Color="#107C41"/>
 

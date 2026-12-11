@@ -48,9 +48,9 @@
                 </Grid.RowDefinitions>
                 <surface:BackgroundSurface Grid.RowSpan="99" Grid.ColumnSpan="99" UseTransparentBase="True" />
 
-                <Border Grid.Row="0" Background="Transparent" Height="14"
+                <Border Grid.Row="0" Background="Transparent" Height="12"
                         VerticalAlignment="Top" Panel.ZIndex="1">
-                    <Grid x:Name="DragArea" Height="14" Background="Transparent"
+                    <Grid x:Name="DragArea" Background="Transparent"
                           MouseLeftButtonDown="DragArea_MouseLeftButtonDown">
                         <Grid VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
@@ -58,14 +58,14 @@
                                 <ColumnDefinition Width="30*"/>
                                 <ColumnDefinition Width="35*"/>
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="1" Height="4" MaxWidth="38" CornerRadius="2"
-                                    Background="{DynamicResource ControlBorderBrush}"/>
+                            <Border Grid.Column="1" Height="3" MaxWidth="32" CornerRadius="1.5"
+                                    Background="{DynamicResource SeparatorBrush}"/>
                         </Grid>
 
                     </Grid>
                 </Border>
 
-                <StackPanel Grid.Row="0" Margin="12,16,12,4">
+                <StackPanel Grid.Row="0" Margin="12,12,12,4">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -198,8 +198,8 @@
                                         ContentTemplate="{StaticResource QuickPanelGroupHeaderTemplate}">
                             <ContentControl.Template>
                                 <ControlTemplate TargetType="ContentControl">
-                                    <Border Background="Transparent"
-                                            BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,0,0,1">
+                                    <Border Background="{DynamicResource HeaderBg}"
+                                            BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1">
                                         <ContentPresenter Content="{TemplateBinding Content}"
                                                           ContentTemplate="{TemplateBinding ContentTemplate}"/>
                                     </Border>

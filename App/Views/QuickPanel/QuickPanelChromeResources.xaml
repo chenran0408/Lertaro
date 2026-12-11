@@ -16,7 +16,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="4">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="{DynamicResource CornerRadiusControl}">
                         <TextBlock x:Name="Glyph" Text="&#xE718;" FontFamily="{DynamicResource AppIconFontFamily}"
                                    FontSize="12" Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=SecondaryForegroundBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -48,7 +48,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" CornerRadius="3" Background="{TemplateBinding Background}">
+                    <Border x:Name="Bd" CornerRadius="{DynamicResource CornerRadiusControl}" Background="{TemplateBinding Background}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>

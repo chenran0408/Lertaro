@@ -18,7 +18,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel>
-                                <Rectangle Height="1" Fill="{DynamicResource ControlBorderBrush}" Margin="18,12,18,12">
+                                <Rectangle Height="1" Fill="{DynamicResource SeparatorBrush}" Margin="16,10,16,8">
                                     <Rectangle.Style>
                                         <Style TargetType="Rectangle">
                                             <Style.Triggers>
@@ -29,7 +29,7 @@
                                         </Style>
                                     </Rectangle.Style>
                                 </Rectangle>
-                                <DockPanel Margin="20,4,20,6" LastChildFill="True">
+                                <DockPanel Margin="18,4,14,4" LastChildFill="True">
                                     <!-- Visibility toggles Hidden/Visible, not Collapsed/Visible: Collapsed
                                          would remove the button from layout entirely, so the row's height
                                          (driven by the taller of the two children) would shrink/grow as
@@ -49,7 +49,7 @@
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <TextBlock Text="{Binding Header}" FontSize="14" FontWeight="Bold"
+                                    <TextBlock Text="{Binding Header}" FontSize="12" FontWeight="SemiBold"
                                                Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=SecondaryForegroundBrush}" VerticalAlignment="Center"/>
                                 </DockPanel>
                                 <!-- ItemsControl (not ListBox): each item toggles its own IsSelected
@@ -73,9 +73,9 @@
                                                     <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}"
                                                                Width="48" Margin="10,0,0,0" FontSize="11"
                                                                Foreground="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}, Path=SecondaryForegroundBrush}"
-                                                               TextAlignment="Right"
+                                                               TextAlignment="Right" Typography.NumeralAlignment="Tabular"
                                                                VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding DisplayName}" helpers:TrimmedTextToolTip.Text="{Binding DisplayName}" FontSize="14"
+                                                    <TextBlock Text="{Binding DisplayName}" helpers:TrimmedTextToolTip.Text="{Binding DisplayName}" FontSize="13"
                                                                VerticalAlignment="Center"
                                                                TextWrapping="NoWrap"
                                                                TextTrimming="CharacterEllipsis"/>

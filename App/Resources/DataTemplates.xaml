@@ -14,8 +14,9 @@
     <!-- ═══════════ Search Result Item Template ═══════════ -->
     <DataTemplate x:Key="SearchResultTemplate" DataType="{x:Type app:AppSearchResult}">
         <DockPanel LastChildFill="True">
-            <TextBlock FontSize="14"
-                       Foreground="{DynamicResource AccentBlue}"
+            <TextBlock FontSize="11.5" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondary}"
+                       Margin="2,4,0,2"
                        VerticalAlignment="Center"
                        Text="{Binding Name}">
                 <TextBlock.Style>
@@ -68,28 +69,44 @@
                                Content="{Binding}"
                                ContentTemplate="{StaticResource ShortcutHintBadgeTemplate}"/>
 
-            <TextBlock DockPanel.Dock="Right" Margin="6,0,12,0" VerticalAlignment="Center" FontSize="11"
-                       Foreground="{DynamicResource TextSecondary}" ToolTip="{Binding FullPath}">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
+            <Border DockPanel.Dock="Right" Margin="6,0,12,0" Padding="5,1"
+                    CornerRadius="4" Background="{DynamicResource BadgeBackground}"
+                    BorderBrush="{DynamicResource BadgeBorderBrush}" BorderThickness="1"
+                    VerticalAlignment="Center" ToolTip="{Binding FullPath}">
+                <Border.Style>
+                    <Style TargetType="Border">
                         <Setter Property="Visibility" Value="Collapsed"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsExecutableFile}" Value="True">
-                                <Setter Property="Text" Value="EXE"/>
                                 <Setter Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsShortcutFile}" Value="True">
-                                <Setter Property="Text" Value="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Search_ResultShortcut]}"/>
                                 <Setter Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsApplication}" Value="True">
-                                <Setter Property="Text" Value="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Search_ResultApp]}"/>
                                 <Setter Property="Visibility" Value="Visible"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </TextBlock.Style>
-            </TextBlock>
+                </Border.Style>
+                <TextBlock FontSize="10.5" Foreground="{DynamicResource BadgeText}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsExecutableFile}" Value="True">
+                                    <Setter Property="Text" Value="EXE"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsShortcutFile}" Value="True">
+                                    <Setter Property="Text" Value="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Search_ResultShortcut]}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsApplication}" Value="True">
+                                    <Setter Property="Text" Value="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Search_ResultApp]}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
 
             <!-- Name + directory path -->
             <StackPanel VerticalAlignment="Center">

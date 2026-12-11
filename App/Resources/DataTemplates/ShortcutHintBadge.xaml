@@ -29,7 +29,7 @@
                 CornerRadius="4"
                 BorderThickness="1"
                 VerticalAlignment="Center"
-                BorderBrush="Transparent">
+                 BorderBrush="{DynamicResource BadgeBorderBrush}" Opacity="0.8" Padding="6,2,6,2">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Visibility" Value="{Binding ShortcutVisibility}"/>
@@ -46,7 +46,7 @@
             <!-- Both overlays cover the OUTER border's full extent (no padding of their own), and the
                  text carries the padding instead: an inset overlay (sized to just the padded text
                  area) would read as a smaller pill than the outer border's own edge. -->
-            <Grid>
+            <Grid Opacity="0.88">
                 <Border CornerRadius="4" IsHitTestVisible="False" Background="{DynamicResource HoverBackground}" Opacity="0.5"/>
                 <Border CornerRadius="4" IsHitTestVisible="False">
                     <Border.Style>
@@ -62,7 +62,7 @@
                     </Border.Style>
                 </Border>
                 <TextBlock Text="{Binding ShortcutHint}"
-                           Padding="7,3,7,3"
+                           Padding="0"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource ShortcutColor}"/>
             </Grid>
