@@ -1,4 +1,12 @@
 {
+  "Blacklist_InheritedSummary": "全体の除外リストから {0} 件を継承しています。追加分のみ入力してください。",
+  "Blacklist_InheritedDuplicate": "このアプリは全体の除外リストに含まれています。",
+  "Blacklist_QuickAddHint": "cs2.exe などのプロセス名を入力して Enter",
+  "Hotkeys_RecorderActive": "キーを押す (Esc で取消)",
+  "Hotkey_ConflictWith": "「{0}」と競合しています",
+  "Search_FooterOpen": "開く",
+  "Search_FooterPreview": "プレビュー",
+  "Search_FooterFullWindow": "全画面ウィンドウ",
   "Service_IndexIdle": "ローカルファイルのインデックスは待機中です",
   "Service_IndexUnavailable": "ローカルファイルのインデックスを利用できません。設定から再構築できます。",
   "Blacklist_ClearSelection": "選択を解除",

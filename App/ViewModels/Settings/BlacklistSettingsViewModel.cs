@@ -1,4 +1,5 @@
 using Lertaro.Core;
+using Lertaro.App.Services;
 
 namespace Lertaro.App.ViewModels.Settings;
 
@@ -16,7 +17,8 @@ public class BlacklistSettingsViewModel : ViewModelBase
     {
         _userSettings = userSettings;
         Global = new ProcessBlacklistEditorViewModel(userSettings.BlacklistedProcesses);
-        QuickPanel = new ProcessBlacklistEditorViewModel(userSettings.QuickPanel.BlacklistedProcesses);
+        QuickPanel = new ProcessBlacklistEditorViewModel(userSettings.QuickPanel.BlacklistedProcesses, Global);
+        Global.Items.CollectionChanged += (_, _) => NotifyLanguageChanged();
     }
 
     /// <summary>Applies to every global hotkey and to inline search -- see ForegroundProcessGate.</summary>
@@ -27,6 +29,12 @@ public class BlacklistSettingsViewModel : ViewModelBase
     /// panel refuses to open over anything on either list.
     /// </summary>
     public ProcessBlacklistEditorViewModel QuickPanel { get; }
+
+    public string InheritanceSummary => string.Format(
+        TranslationManager.Instance.TryGet("Blacklist_InheritedSummary", out var format)
+            ? format : "Inherits {0} global blacklist entries.", Global.Items.Count);
+
+    internal void NotifyLanguageChanged() => OnPropertyChanged(nameof(InheritanceSummary));
 
     private int _selectedScope;
     public int SelectedScope

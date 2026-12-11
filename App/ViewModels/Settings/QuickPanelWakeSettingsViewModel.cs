@@ -65,8 +65,6 @@ public sealed class QuickPanelWakeSettingsViewModel : ViewModelBase, IDisposable
     public ProcessBlacklistEditorViewModel MouseWhitelist => _parent.MouseWakeWhitelist;
     public bool AllowDesktop { get => _parent.QuickPanelMouseAllowDesktop; set { if (value == AllowDesktop) return; _parent.QuickPanelMouseAllowDesktop = value; OnPropertyChanged(); Changed(); } }
     public bool ExtraProgramsExpanded { get => _parent.MouseWakeExtraProgramsExpanded; set { _parent.MouseWakeExtraProgramsExpanded = value; OnPropertyChanged(); } }
-    private bool _scopeExpanded;
-    public bool ScopeExpanded { get => _scopeExpanded; set => SetProperty(ref _scopeExpanded, value); }
     public int SelectedPreset { get; set; }
     public IReadOnlyList<WakeChoice<int>> Presets => new[] { "Keyboard", "RightHold", "MiddleClick", "BackClick", "ForwardClick", "Circle" }
         .Select((key, index) => new WakeChoice<int>(index, TranslationManager.Instance["Wake_Preset" + key])).ToArray();
@@ -83,9 +81,6 @@ public sealed class QuickPanelWakeSettingsViewModel : ViewModelBase, IDisposable
     public bool IsTesting { get => _isTesting; private set => SetProperty(ref _isTesting, value); }
     public string TestMessage { get => _testMessage; private set => SetProperty(ref _testMessage, value); }
     public string StopTestLabel => string.Format(TranslationManager.Instance["Wake_StopTest"], _remaining);
-    public string ScopeSummary => TranslationManager.Instance[AllowDesktop
-        ? (MouseWhitelist.Items.Count > 0 ? "Wake_ScopeDesktopPrograms" : "Wake_ScopeDesktop")
-        : (MouseWhitelist.Items.Count > 0 ? "Wake_ScopePrograms" : "Wake_ScopeNone")];
     public List<QuickPanelWakeBinding> Export() => Rows.Select(r => r.Export()).ToList();
 
     private void AddRow(QuickPanelWakeBinding binding)
@@ -119,42 +114,37 @@ public sealed class QuickPanelWakeSettingsViewModel : ViewModelBase, IDisposable
     private void ParentChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(HotkeySettingsViewModel.SelectedTab) && _parent.SelectedTab != "Global") StopTest();
-        if (e.PropertyName is nameof(HotkeySettingsViewModel.ToggleHotkeyValue) or nameof(HotkeySettingsViewModel.QuickSwitchComboHotkey)
-            or nameof(HotkeySettingsViewModel.QuickNavigationHotkey)) { Validate(); CommandManager.InvalidateRequerySuggested(); }
+        if (HotkeySettingsViewModel.HostHotkeyProperties.Contains(e.PropertyName)
+            || e.PropertyName == nameof(HotkeySettingsViewModel.SelectJumpModifier))
+        { Validate(); CommandManager.InvalidateRequerySuggested(); }
         if (e.PropertyName == nameof(HotkeySettingsViewModel.MouseWakeExtraProgramsExpanded)) OnPropertyChanged(nameof(ExtraProgramsExpanded));
     }
     private void Changed()
     {
         if (_restoring) return;
         StopTest(); Validate();
-        OnPropertyChanged(nameof(IsDirty)); OnPropertyChanged(nameof(HasRows)); OnPropertyChanged(nameof(ScopeSummary));
+        OnPropertyChanged(nameof(IsDirty)); OnPropertyChanged(nameof(HasRows));
         BindingsChanged?.Invoke();
         CommandManager.InvalidateRequerySuggested();
     }
     public bool Validate(bool probeSystem = false)
     {
         var rules = Export();
-        var reserved = new[] { _parent.ToggleHotkeyValue, _parent.QuickSwitchComboHotkey, _parent.QuickNavigationHotkey,
-            _parent.OpenFullWindowHotkey, _parent.LocalSendSendWindowHotkey, _parent.StayOpenHotkey,
-            _parent.NextItemHotkey, _parent.PreviousItemHotkey, _parent.ActionsMenuHotkey, _parent.CompleteFromSelectionHotkey,
-            _parent.QuickLookHotkey, _parent.KeywordHistoryPreviousHotkey, _parent.KeywordHistoryNextHotkey, _parent.KeywordHistoryDeleteHotkey }
-            .Concat(_settings.Favorites.Select(f => f.Hotkey))
-            .Concat(_settings.Hotkeys.PluginActionHotkeys.Values.SelectMany(actions => actions.Values))
-            .Concat(_parent.PluginActionGroups.SelectMany(group => group.Items.Select(item => item.HotkeyValue)))
-            .Concat(FavoriteHotkeyConflicts.DynamicPluginHotkeys(_settings))
-            .ToArray();
         for (var i = 0; i < rules.Count; i++)
         {
             var rule = rules[i];
             if (!rule.Enabled) continue;
             var problem = QuickPanelWakeBindings.Validate(rule);
             if (problem == null && rules.Take(i).Any(other => QuickPanelWakeBindings.Conflicts(rule, other))) problem = "Wake_Duplicate";
-            if (problem == null && rule.Kind == QuickPanelWakeKind.Keyboard && reserved.Any(key => QuickPanelWakeBindings.SameKey(rule.Key, key))) problem = "Wake_Reserved";
+            var namedConflict = problem == null && rule.Kind == QuickPanelWakeKind.Keyboard
+                ? _parent.GetWakeConflictWarning(rule.Key) : null;
+            if (namedConflict != null) problem = "Wake_Reserved";
             if (problem == null && probeSystem && rule.Kind == QuickPanelWakeKind.Keyboard
                 && FavoriteHotkeyFormat.TryBuild(rule.Key, out var key, out var modifiers) && _combinationTaken(modifiers, key)) problem = "Wake_KeyTaken";
             if (problem != null)
             {
-                Error = string.Format(TranslationManager.Instance["Wake_RowError"], i + 1, TranslationManager.Instance[problem]);
+                Error = string.Format(TranslationManager.Instance["Wake_RowError"], i + 1,
+                    namedConflict ?? TranslationManager.Instance[problem]);
                 return false;
             }
         }
@@ -210,7 +200,7 @@ public sealed class QuickPanelWakeSettingsViewModel : ViewModelBase, IDisposable
     private void LanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
         foreach (var row in Rows) row.RefreshLabels();
-        OnPropertyChanged(nameof(Presets)); OnPropertyChanged(nameof(ScopeSummary)); OnPropertyChanged(nameof(StopTestLabel)); Validate();
+        OnPropertyChanged(nameof(Presets)); OnPropertyChanged(nameof(StopTestLabel)); Validate();
     }
     public void Dispose()
     {

@@ -15,11 +15,15 @@ namespace Lertaro.App.ViewModels.Settings;
 /// </summary>
 public class ProcessBlacklistEditorViewModel : ViewModelBase
 {
-    public ProcessBlacklistEditorViewModel(IEnumerable<string> initial)
+    private readonly ProcessBlacklistEditorViewModel? _inherited;
+
+    public ProcessBlacklistEditorViewModel(IEnumerable<string> initial, ProcessBlacklistEditorViewModel? inherited = null)
     {
         foreach (var value in initial.Where(x => !string.IsNullOrWhiteSpace(x)))
             AddUnique(value);
         RefreshBulkText();
+        _inherited = inherited;
+        if (_inherited != null) _inherited.Items.CollectionChanged += (_, _) => SyncRunningStates();
 
         AddProcessCommand = new RelayCommand(AddProcess, () => !string.IsNullOrWhiteSpace(NewProcessName));
         ApplyTextCommand = new RelayCommand(ApplyBulkText);
@@ -43,12 +47,6 @@ public class ProcessBlacklistEditorViewModel : ViewModelBase
     public ICommand CancelEditCommand { get; }
     private string? _editingOriginal;
     public bool IsEditing => _editingOriginal != null;
-    private bool _isManualEditorOpen;
-    public bool IsManualEditorOpen
-    {
-        get => _isManualEditorOpen;
-        set => SetProperty(ref _isManualEditorOpen, value);
-    }
     private string _manualError = string.Empty;
     public string ManualError { get => _manualError; private set => SetProperty(ref _manualError, value); }
     private bool _bulkTextDirty;
@@ -130,7 +128,7 @@ public class ProcessBlacklistEditorViewModel : ViewModelBase
     private void SyncRunningStates()
     {
         foreach (var choice in _runningChoices)
-            choice.IsAdded = Core.ProcessNameFilter.Matches(choice.Name, Items.Select(x => x.Value));
+            choice.IsAdded = IsInherited(choice.Name) || Core.ProcessNameFilter.Matches(choice.Name, Items.Select(x => x.Value));
         OnPropertyChanged(nameof(SelectedRunningCount));
         CommandManager.InvalidateRequerySuggested();
     }
@@ -148,7 +146,7 @@ public class ProcessBlacklistEditorViewModel : ViewModelBase
         ApplyBulkText();
         foreach (var choice in _runningChoices.Where(x => x.IsSelected))
         {
-            AddUnique(choice.Name);
+            if (!IsInherited(choice.Name)) AddUnique(choice.Name);
             choice.IsSelected = false;
         }
         RefreshBulkText();
@@ -190,6 +188,11 @@ public class ProcessBlacklistEditorViewModel : ViewModelBase
         ApplyBulkText();
         var normalized = NormalizeProcessName(NewProcessName);
         if (normalized.Length == 0) return;
+        if (IsInherited(normalized))
+        {
+            ManualError = TranslationManager.Instance["Blacklist_InheritedDuplicate"];
+            return;
+        }
         var original = Items.FirstOrDefault(x => string.Equals(x.Value, _editingOriginal, StringComparison.OrdinalIgnoreCase));
         if (Core.ProcessNameFilter.Matches(normalized, Items.Where(x => x != original).Select(x => x.Value)))
         {
@@ -218,6 +221,8 @@ public class ProcessBlacklistEditorViewModel : ViewModelBase
         Items.Add(new BlacklistProcessItem(normalized));
     }
 
+    private bool IsInherited(string name) => Core.ProcessNameFilter.Matches(name, _inherited?.Items.Select(x => x.Value));
+
     private static string NormalizeProcessName(string value) =>
         Path.GetFileName(value.Trim().Trim('"').Trim()).Trim();
 
@@ -240,7 +245,6 @@ public class ProcessBlacklistEditorViewModel : ViewModelBase
         NewProcessName = item.Value;
         ManualError = string.Empty;
         IsProcessPickerOpen = false;
-        IsManualEditorOpen = true;
         OnPropertyChanged(nameof(IsEditing));
     }
 
@@ -248,8 +252,13 @@ public class ProcessBlacklistEditorViewModel : ViewModelBase
     {
         if (!_bulkTextDirty) return;
         Items.Clear();
-        foreach (var line in (BulkText ?? string.Empty).Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None))
-            AddUnique(line);
+        ManualError = string.Empty;
+        foreach (var line in BulkText.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None))
+        {
+            var normalized = NormalizeProcessName(line);
+            if (IsInherited(normalized)) ManualError = TranslationManager.Instance["Blacklist_InheritedDuplicate"];
+            else AddUnique(normalized);
+        }
         RefreshBulkText();
     }
 

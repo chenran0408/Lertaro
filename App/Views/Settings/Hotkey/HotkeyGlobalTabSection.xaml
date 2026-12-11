@@ -336,7 +336,7 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource SettingsCard}" Margin="0,0,0,10" Padding="14,11">
+            <Border Margin="0,0,0,10">
                 <StackPanel>
                     <StackPanel Tag="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Wake_Title]}">
                         <local:HotkeyQuickPanelWakeSection x:Name="QuickPanelWakeSection"/>

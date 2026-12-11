@@ -126,8 +126,9 @@ public sealed class HotkeySettingsViewModelTests
         vm.NextItemHotkey = "F2";
         vm.QuickLookHotkey = "DoubleTap:F2";
 
-        Assert.IsFalse(string.IsNullOrWhiteSpace(vm.NextItemHotkeyConflictWarning));
-        Assert.IsFalse(string.IsNullOrWhiteSpace(vm.QuickLookHotkeyConflictWarning));
+        var translations = global::Lertaro.App.Services.TranslationManager.Instance;
+        StringAssert.Contains(vm.NextItemHotkeyConflictWarning, translations["Hotkeys_SelectQuickLook"]);
+        StringAssert.Contains(vm.QuickLookHotkeyConflictWarning, translations["Hotkeys_SelectNextItem"]);
 
         vm.QuickLookHotkey = "DoubleTap:F3";
 

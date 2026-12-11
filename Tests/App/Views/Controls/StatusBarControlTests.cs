@@ -11,6 +11,18 @@ namespace Lertaro.App.Tests.Views.Controls;
 public sealed class StatusBarControlTests
 {
     [StaTestMethod]
+    public void RefreshShortcutHintsFormatsConfiguredKeysAndHidesClearedOnes()
+    {
+        EnsureApplicationResources();
+        var status = new StatusBarControl();
+        status.RefreshShortcutHints(new Core.HotkeyPageSettings { ActionsMenuHotkey = "Ctrl+Oem2", QuickLookHotkey = "" });
+
+        var hints = status.ShortcutHints.Items.Cast<string>().ToArray();
+        Assert.IsTrue(hints.Any(hint => hint.StartsWith("Ctrl+/ ", StringComparison.Ordinal)));
+        Assert.IsFalse(hints.Any(hint => hint.Contains(global::Lertaro.App.Services.TranslationManager.Instance["Search_FooterPreview"], StringComparison.Ordinal)));
+    }
+
+    [StaTestMethod]
     public void QuickSearchStatusBar_ShowsServiceTextAndFitsBelowResults()
     {
         EnsureApplicationResources();

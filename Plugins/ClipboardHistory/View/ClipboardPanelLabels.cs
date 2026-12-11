@@ -24,6 +24,12 @@ internal static class ClipboardPanelLabels
 
     public static string SearchWatermark() => TranslationService.Get("ClipboardHistory_PanelSearchWatermark");
 
+    public static string PlainText() => TranslationService.Get("ClipboardHistory_PanelPlainText");
+
+    public static string Pin(bool pinned) => pinned ? TranslationService.Get("ClipboardHistory_Unpin") : TranslationService.Get("ClipboardHistory_Pin");
+
+    public static string Delete() => TranslationService.Get("ClipboardHistory_Delete");
+
     public static string HintBar() => TranslationService.Get("ClipboardHistory_PanelHint");
 
     public static string PinnedGroup() => TranslationService.Get("ClipboardHistory_PanelPinnedGroup");
@@ -111,6 +117,13 @@ internal static class ClipboardPanelLabels
         view.PasteButton.Content = TranslationService.Get("ClipboardHistory_Paste");
         view.CopyButton.Content = TranslationService.Get("ClipboardHistory_Copy");
         view.HintBar.Text = HintBar();
+        view.KeyHints.ItemsSource = new[]
+        {
+            new { Key = TranslationService.Get("ClipboardHistory_PanelClickOrEnter"), Action = TranslationService.Get("ClipboardHistory_Paste") },
+            new { Key = "Ctrl+↵", Action = PlainText() },
+            new { Key = "Ctrl+P", Action = Pin(false) },
+            new { Key = "Del", Action = Delete() },
+        };
         SetSort(view);
         view.TabAll.Content = TabLabel(ClipboardPanelTab.All);
         view.TabText.Content = TabLabel(ClipboardPanelTab.Text);

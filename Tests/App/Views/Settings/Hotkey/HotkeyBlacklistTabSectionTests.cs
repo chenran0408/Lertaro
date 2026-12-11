@@ -60,7 +60,6 @@ public sealed class HotkeyBlacklistTabSectionTests
             Assert.IsFalse(global.IsVisible);
             Assert.IsTrue(panel.IsVisible);
             Assert.AreSame(vm.QuickPanel, panel.Content);
-            Assert.IsFalse(vm.QuickPanel.IsManualEditorOpen);
             Assert.IsEmpty(vm.QuickPanel.Items);
         }
         finally

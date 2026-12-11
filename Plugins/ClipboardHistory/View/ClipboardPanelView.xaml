@@ -14,7 +14,7 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="8,3"/>
-            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="Margin" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusRing}"/>
@@ -29,7 +29,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="ChipBorder" CornerRadius="8" Background="{TemplateBinding Background}"
+                        <Border x:Name="ChipBorder" CornerRadius="6" Background="{TemplateBinding Background}"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
@@ -40,7 +40,7 @@
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="ChipBorder" Property="Background"
-                                        Value="{DynamicResource ItemSelected}"/>
+                                        Value="{DynamicResource CardBackground}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource SidebarTextActive}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
@@ -78,6 +78,30 @@
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="ButtonSurface" Property="Background" Value="{DynamicResource ItemSelected}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource SidebarTextActive}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="InlineActionButton" TargetType="Button">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FontFamily" Value="{DynamicResource AppIconFontFamily}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" CornerRadius="4" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource ControlHoverBackground}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -130,14 +154,17 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <WrapPanel x:Name="TypeFilters">
+            <Border x:Name="TypeFilters" Background="{DynamicResource BadgeBackground}" CornerRadius="8"
+                    Padding="2" HorizontalAlignment="Left">
+              <WrapPanel>
                 <RadioButton x:Name="TabAll" Style="{StaticResource PanelTabChip}" GroupName="PanelTabs"
                              IsChecked="True" Checked="Tab_Checked"/>
                 <RadioButton x:Name="TabText" Style="{StaticResource PanelTabChip}" GroupName="PanelTabs" Checked="Tab_Checked"/>
                 <RadioButton x:Name="TabImage" Style="{StaticResource PanelTabChip}" GroupName="PanelTabs" Checked="Tab_Checked"/>
                 <RadioButton x:Name="TabFiles" Style="{StaticResource PanelTabChip}" GroupName="PanelTabs" Checked="Tab_Checked"/>
                 <RadioButton x:Name="TabFavorites" Style="{StaticResource PanelTabChip}" GroupName="PanelTabs" Checked="Tab_Checked"/>
-            </WrapPanel>
+              </WrapPanel>
+            </Border>
             <WrapPanel x:Name="ToolbarActions" Grid.Column="1" HorizontalAlignment="Right">
                 <ToggleButton x:Name="SortToggle" Style="{StaticResource PanelToolbarToggle}"
                               Click="SortToggle_Click"/>
@@ -171,7 +198,7 @@
                  PreviewMouseLeftButtonDown="Lst_PreviewMouseLeftButtonDown"
                  PreviewMouseLeftButtonUp="Lst_PreviewMouseLeftButtonUp"
                  PreviewMouseMove="Lst_PreviewMouseMove"
-                 PreviewMouseWheel="Lst_PreviewMouseWheel"
+                 VirtualizingPanel.ScrollUnit="Pixel"
                  PreviewTextInput="Lst_PreviewTextInput">
             <ListBox.ContextMenu>
                 <ContextMenu/>
@@ -197,14 +224,20 @@
                         <TextBlock Text="{Binding HeaderText}" FontSize="12" FontWeight="SemiBold"
                                    Margin="10,10,0,4" Foreground="{DynamicResource TextSecondary}"
                                    Visibility="{Binding IsHeader, Converter={StaticResource BoolToVis}}"/>
-                        <!-- Entry row, content-first: a fixed left rail (kind glyph, or the image
-                             thumbnail) keeps every row aligned; the preview wraps to two lines so
-                             scanning a long clip does not need the preview pane; the tooltip
-                             surfaces the full content Maccy-style. -->
+                        <!-- Reserve the left rail for the kind glyph or image thumbnail. -->
                         <Border x:Name="RowBorder" CornerRadius="8" Padding="12,8" Margin="2,2"
                                 Visibility="{Binding IsRow, Converter={StaticResource BoolToVis}}"
                                 Background="Transparent"
-                                ToolTip="{Binding Tooltip}" ToolTipService.InitialShowDelay="400">
+                                MouseEnter="PreviewRow_MouseEnter" ToolTip="{Binding Tooltip}" ToolTipService.InitialShowDelay="400">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Visibility, ElementName=PreviewHost}" Value="Visible">
+                                            <Setter Property="ToolTipService.IsEnabled" Value="False"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="52"/>
@@ -229,14 +262,19 @@
                                                Foreground="{DynamicResource TextSecondary}"
                                                TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <!-- The 1~9 quick-paste slot badge: the keys only work outside the
-                                     search box, but they have always worked; this makes them visible. -->
-                                <Border x:Name="SlotBadge" Grid.Column="2" CornerRadius="4" Padding="5,1"
-                                        Margin="8,0,0,0" VerticalAlignment="Center"
-                                        Background="{DynamicResource ControlHoverBackground}">
-                                    <TextBlock Text="{Binding SlotText}" FontSize="10.5" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextSecondary}"/>
-                                </Border>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center">
+                                    <Button x:Name="PlainAction" Style="{StaticResource InlineActionButton}" Tag="Plain"
+                                            Content="&#xE8D2;" ToolTip="{Binding PlainTextLabel}" Visibility="Collapsed" Click="InlineAction_Click"/>
+                                    <Button x:Name="PinAction" Style="{StaticResource InlineActionButton}" Tag="Pin"
+                                            Content="&#xE718;" ToolTip="{Binding PinLabel}" Visibility="Collapsed" Click="InlineAction_Click"/>
+                                    <Button x:Name="DeleteAction" Style="{StaticResource InlineActionButton}" Tag="Delete"
+                                            Content="&#xE74D;" ToolTip="{Binding DeleteLabel}" Visibility="Collapsed" Click="InlineAction_Click"/>
+                                    <Border x:Name="SlotBadge" CornerRadius="4" Padding="5,1" Margin="4,0,0,0" VerticalAlignment="Center"
+                                            Background="{DynamicResource BadgeBackground}">
+                                        <TextBlock Text="{Binding SlotText}" FontSize="10.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource BadgeText}"/>
+                                    </Border>
+                                </StackPanel>
                             </Grid>
                         </Border>
                     </Grid>
@@ -258,9 +296,27 @@
                             <Setter TargetName="SlotBadge" Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsMouseOver}" Value="True">
-                            <Setter TargetName="RowBorder" Property="Background"
-                                    Value="{DynamicResource ItemHover}"/>
+                            <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource ItemHover}"/>
                         </DataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsMouseOver}" Value="True"/>
+                                <Condition Binding="{Binding IsHeader}" Value="False"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="PinAction" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="DeleteAction" Property="Visibility" Value="Visible"/>
+                        </MultiDataTrigger>
+                        <DataTrigger Binding="{Binding Pinned}" Value="True">
+                            <Setter TargetName="PinAction" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PinAction" Property="Content" Value="&#xE77A;"/>
+                        </DataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Kind}" Value="Text"/>
+                                <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsMouseOver}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="PlainAction" Property="Visibility" Value="Visible"/>
+                        </MultiDataTrigger>
                         <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsSelected}" Value="True">
                             <Setter TargetName="RowBorder" Property="Background"
                                     Value="{DynamicResource ItemSelected}"/>
@@ -279,7 +335,7 @@
             <GridSplitter x:Name="PreviewSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                           Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns"
                           DragCompleted="PreviewSplitter_DragCompleted"/>
-            <Border x:Name="PreviewHost" Grid.Column="2" Margin="4,0,12,8" CornerRadius="10" Padding="12"
+            <Border x:Name="PreviewHost" Grid.Column="2" Margin="4,0,12,8" CornerRadius="12" Padding="12"
                     Background="{DynamicResource CardBackground}"
                     BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                 <Grid>
@@ -320,9 +376,24 @@
                     <Button x:Name="PasteButton" Style="{DynamicResource PrimarySettingsButton}" Padding="12,4" MinWidth="68" Margin="0"
                             IsEnabled="False" Click="PasteButton_Click"/>
                 </StackPanel>
-                <TextBlock x:Name="HintBar" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
-                           Foreground="{DynamicResource TextSecondary}"/>
+                <Grid VerticalAlignment="Center">
+                    <TextBlock x:Name="HintBar" FontSize="12" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource TextSecondary}"/>
+                    <ItemsControl x:Name="KeyHints">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,8,2">
+                                    <Border Padding="4,1" CornerRadius="4" Background="{DynamicResource BadgeBackground}">
+                                        <TextBlock Text="{Binding Key}" FontSize="11" Foreground="{DynamicResource BadgeText}"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding Action}" Margin="4,0,0,0" FontSize="11" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
             </DockPanel>
         </Border>
     </Grid>

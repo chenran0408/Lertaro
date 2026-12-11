@@ -7,6 +7,24 @@ namespace Lertaro.App.Tests.ViewModels.Settings;
 public sealed class BlacklistSettingsViewModelTests
 {
     [TestMethod]
+    public void QuickPanelRejectsManualAndBulkEntriesCoveredByGlobalBlacklist()
+    {
+        var vm = new BlacklistSettingsViewModel(new UserSettings { BlacklistedProcesses = ["cs2.exe"] });
+        vm.QuickPanel.NewProcessName = " \"C:\\Games\\CS2\" ";
+        vm.QuickPanel.AddProcessCommand.Execute(null);
+        Assert.IsEmpty(vm.QuickPanel.Items);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(vm.QuickPanel.ManualError));
+
+        vm.QuickPanel.BulkText = "CS2.exe\neditor.exe";
+        vm.QuickPanel.ApplyTextCommand.Execute(null);
+        CollectionAssert.AreEqual(new[] { "editor.exe" }, vm.QuickPanel.ToSettingsList());
+
+        vm.Global.RemoveProcessCommand.Execute(vm.Global.Items.Single());
+        vm.QuickPanel.AddProcessCommand.Execute(null);
+        CollectionAssert.AreEqual(new[] { "editor.exe", "CS2" }, vm.QuickPanel.ToSettingsList());
+    }
+
+    [TestMethod]
     public void Constructor_LoadsExistingBlacklistedProcesses()
     {
         var settings = new UserSettings { BlacklistedProcesses = new List<string> { "explorer.exe", "notepad.exe" } };

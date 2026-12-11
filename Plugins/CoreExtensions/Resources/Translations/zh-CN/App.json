@@ -1,4 +1,12 @@
 {
+  "Blacklist_InheritedSummary": "已自动继承全局黑名单（{0} 项），无需重复添加",
+  "Blacklist_InheritedDuplicate": "此程序已在全局黑名单中。",
+  "Blacklist_QuickAddHint": "输入进程名如 cs2.exe，回车添加",
+  "Hotkeys_RecorderActive": "按下快捷键… (Esc 取消)",
+  "Hotkey_ConflictWith": "与「{0}」冲突",
+  "Search_FooterOpen": "打开",
+  "Search_FooterPreview": "预览",
+  "Search_FooterFullWindow": "完整窗",
   "Service_IndexIdle": "本地文件索引暂未启动",
   "Service_IndexUnavailable": "本地文件索引不可用，可在设置中重建。",
   "Blacklist_ClearSelection": "清空选择",

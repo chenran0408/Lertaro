@@ -14,7 +14,7 @@ namespace Lertaro.App.Helpers;
 internal static class OpenSearchWindowRefresher
 {
     // Must run on the UI thread (SettingsViewModel.Apply's caller): it walks Application.Current.Windows.
-    public static void AfterSettingsSaved()
+    public static void AfterSettingsSaved(Core.HotkeyPageSettings hotkeys)
     {
         // Which quick-launch items exist, which sources are enabled and what a source's own config says all
         // live in settings, so a save is exactly the point at which the sources' cached answers stop being
@@ -26,6 +26,8 @@ internal static class OpenSearchWindowRefresher
             if (window.DataContext is not QuickSearchViewModel quickVm)
                 continue;
 
+            if (window is QuickSearchWindow searchWindow)
+                searchWindow.RefreshShortcutHints(hotkeys);
             quickVm.RefreshLaunchSources();
 
             // Re-run the live query so favorite/history-weighted rows re-read the saved settings.

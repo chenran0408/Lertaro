@@ -109,6 +109,14 @@ public sealed partial class QuickPanelManager : IDisposable
         Show(host, process);
     }
 
+    internal static void RefreshClipboardShortcuts(Core.HotkeyPageSettings hotkeys)
+    {
+        var provider = QuickPanelPluginTabs.Available.FirstOrDefault(p => p.GetType().Name == "ClipboardTabProvider");
+        provider?.GetType().GetMethod("RefreshShortcuts",
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)?.Invoke(null,
+            [Core.HotkeyStringFormat.ToDisplayText(hotkeys.ClipboardPanelHotkey), hotkeys.ClipboardQuickPasteSlots]);
+    }
+
     public void ShowClipboard()
     {
         Views.QuickSearchWindow.Helpers.ShellOverlayDismissHelper.DismissOverlayIfForeground();
@@ -138,6 +146,7 @@ public sealed partial class QuickPanelManager : IDisposable
 
         try
         {
+            RefreshClipboardShortcuts(settings.Hotkeys);
             var openPanel = provider.GetType().GetMethod("TryOpenPanel",
                 System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
             if (openPanel?.Invoke(null, null) is true)
@@ -158,6 +167,7 @@ public sealed partial class QuickPanelManager : IDisposable
     public void QuickPasteSlot(int oneBased)
     {
         var settings = Core.UserSettings.Load();
+        if (!settings.Hotkeys.ClipboardQuickPasteSlots) return;
         var host = GetForegroundWindow();
         var process = ProcessNameOf(host);
         if (Core.QuickPanelTabSelection.IsBlocked(process, settings))

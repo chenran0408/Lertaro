@@ -23,6 +23,9 @@ internal sealed record ClipboardPanelItem(
         ClipboardEntryKind.Text, string.Empty, false);
 
     public bool IsRow => !IsHeader;
+    public string PlainTextLabel => ClipboardPanelLabels.PlainText();
+    public string PinLabel => ClipboardPanelLabels.Pin(Pinned);
+    public string DeleteLabel => ClipboardPanelLabels.Delete();
 }
 
 internal sealed record ClipboardPanelGroup(string Label, IReadOnlyList<ClipboardEntry> Entries);
@@ -102,7 +105,7 @@ internal static class ClipboardPanelRows
         var slot = 0;
         for (var index = 0; index < items.Count && slot < 9; index++)
             if (items[index].IsRow)
-                items[index] = items[index] with { SlotText = (++slot).ToString() };
+                items[index] = items[index] with { SlotText = $"Ctrl+{++slot}" };
         return items;
     }
 

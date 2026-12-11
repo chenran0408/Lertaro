@@ -12,6 +12,13 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="FontSize" Value="14"/>
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}"/>
+                    <Setter Property="BorderThickness" Value="2"/>
+                    <Setter Property="Padding" Value="6,2,36,2"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
         <Style x:Key="IconButtonBaseStyle" TargetType="Button">
             <Setter Property="Width" Value="16"/>
@@ -44,6 +51,9 @@
                 <DataTrigger Binding="{Binding Text, ElementName=HotkeyBox}" Value="{x:Null}">
                     <Setter Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=HotkeyBox}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="RestoreButtonStyle" TargetType="Button" BasedOn="{StaticResource IconButtonBaseStyle}">
@@ -66,6 +76,9 @@
                 <DataTrigger Binding="{Binding DefaultValue, ElementName=Recorder}" Value="">
                     <Setter Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=HotkeyBox}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
@@ -76,17 +89,38 @@
                  IsReadOnly="True"
                  ContextMenu="{x:Null}"
                  AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), ElementName=Recorder}"
+                 AutomationProperties.HelpText="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Hotkeys_RecorderActive]}"
                  PreviewKeyDown="HotkeyBox_PreviewKeyDown"
                  PreviewKeyUp="HotkeyBox_PreviewKeyUp"/>
-        <TextBlock Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Hotkeys_RecorderPlaceholder]}"
-                   Foreground="{DynamicResource TextSecondary}" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
+        <TextBlock Foreground="{DynamicResource TextSecondary}" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0,22,0" FontSize="12">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
+                    <Setter Property="Text" Value="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Hotkeys_RecorderPlaceholder]}"/>
                     <Setter Property="Visibility" Value="Collapsed"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Text, ElementName=HotkeyBox}" Value="">
                             <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=HotkeyBox}" Value="True">
+                            <Setter Property="Text" Value="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Hotkeys_RecorderActive]}"/>
+                            <Setter Property="Margin" Value="4,0"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <TextBlock Text="Esc" Foreground="{DynamicResource AccentColor}" IsHitTestVisible="False" FontSize="11"
+                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=HotkeyBox}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Text, ElementName=HotkeyBox}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

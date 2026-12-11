@@ -1,4 +1,12 @@
 {
+  "Blacklist_InheritedSummary": "已自動繼承全域黑名單（{0} 項），無需重複新增",
+  "Blacklist_InheritedDuplicate": "此程式已在全域黑名單中。",
+  "Blacklist_QuickAddHint": "輸入處理程序名稱（例如 cs2.exe），按 Enter 新增",
+  "Hotkeys_RecorderActive": "按下快速鍵… (Esc 取消)",
+  "Hotkey_ConflictWith": "與「{0}」衝突",
+  "Search_FooterOpen": "開啟",
+  "Search_FooterPreview": "預覽",
+  "Search_FooterFullWindow": "完整視窗",
   "Service_IndexIdle": "本機檔案索引尚未啟動",
   "Service_IndexUnavailable": "本機檔案索引無法使用，可在設定中重建。",
   "Blacklist_ClearSelection": "清除選取",

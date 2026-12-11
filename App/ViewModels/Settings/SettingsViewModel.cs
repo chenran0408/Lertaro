@@ -64,6 +64,7 @@ public class SettingsViewModel : ViewModelBase
     {
         ApplyUiState();
         QuickPanel.NotifyLanguageChanged();
+        Blacklist.NotifyLanguageChanged();
         QuickLaunch.NotifyLanguageChanged();
         Favorites.NotifyLanguageChanged();
         _deferred.ExistingHistory?.NotifyLanguageChanged();
@@ -225,6 +226,7 @@ public class SettingsViewModel : ViewModelBase
             // nothing dirty to save -- going through the property here would force that reflection scan
             // (see the Plugins property's own comment) just to immediately no-op.
             if (_plugins != null) await _plugins.SaveAsync();
+            var previousClipboardShortcuts = (_userSettings.Hotkeys.ClipboardPanelHotkey, _userSettings.Hotkeys.ClipboardQuickPasteSlots);
             Hotkeys.Apply();
             Blacklist.Save();
             // _history, not History: an untouched History tab was never constructed, so there is nothing
@@ -255,7 +257,9 @@ public class SettingsViewModel : ViewModelBase
             // Favorites/quick-launch edits must reach search windows that are already open: the quick
             // window's launch panel otherwise only rebuilds on its next show, and its live result list
             // keeps the rows the previous query read -- see OpenSearchWindowRefresher.
-            OpenSearchWindowRefresher.AfterSettingsSaved();
+            OpenSearchWindowRefresher.AfterSettingsSaved(_userSettings.Hotkeys);
+            if (previousClipboardShortcuts != (_userSettings.Hotkeys.ClipboardPanelHotkey, _userSettings.Hotkeys.ClipboardQuickPasteSlots))
+                Services.QuickPanel.QuickPanelManager.RefreshClipboardShortcuts(_userSettings.Hotkeys);
             // A settings export needs no machine/service mutation or elevation. Startup reloads the
             // personal network/folder preferences after the offline snapshot has been taken.
             if (personalOnly) return true;

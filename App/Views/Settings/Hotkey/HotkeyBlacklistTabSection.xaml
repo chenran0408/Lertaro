@@ -70,6 +70,9 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[QuickPanel_BlacklistDesc]}"
                                    Style="{StaticResource SettingsHintText}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                        <Border Background="{DynamicResource BadgeBackground}" CornerRadius="8" Padding="10,7" Margin="0,0,0,12">
+                            <TextBlock Text="{Binding Blacklist.InheritanceSummary}" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                        </Border>
                         <ContentControl x:Name="RowQuickPanelBlacklist" Focusable="False" Content="{Binding Blacklist.QuickPanel}"
                                         ContentTemplate="{StaticResource ProcessListEditorTemplate}"/>
                     </StackPanel>

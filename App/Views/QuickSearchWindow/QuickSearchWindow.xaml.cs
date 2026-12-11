@@ -120,6 +120,7 @@ public partial class QuickSearchWindow : Views.Controls.AppWindow, ISearchWindow
         Keyboard.Focus(TxtSearch);
     }
     public UIElement StatusBar => StatusBarControl;
+    internal void RefreshShortcutHints(HotkeyPageSettings hotkeys) => StatusBarControl.RefreshShortcutHints(hotkeys);
     public System.Windows.Shapes.Ellipse DotStatus => StatusBarControl.StatusDot;
     public TextBlock TxtStatusInfo => StatusBarControl.StatusInfoTextBlock;
     private void InitializeChildControls()

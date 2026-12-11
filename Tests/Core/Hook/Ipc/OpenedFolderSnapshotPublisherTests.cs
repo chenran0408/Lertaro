@@ -1,5 +1,6 @@
 using Lertaro.Core.Hook.Ipc;
 using Lertaro.PluginSdk.Abstractions.Plugins.WindowAdapters;
+using System.Runtime.InteropServices;
 
 namespace Lertaro.Core.Tests.Hook.Ipc;
 
@@ -86,14 +87,23 @@ public sealed class OpenedFolderSnapshotPublisherTests
     [TestMethod]
     public void WindowRanks_RealDesktop_AnswersForItsOwnWindowsAndNothingElse()
     {
-        var ranks = OpenedFolderSnapshotPublisher.WindowRanks();
-        var known = new List<int>();
-        foreach (var window in Core.Hook.ExplorerNativeHooks.TopLevelWindowsInZOrder())
-            known.Add(ranks(window));
-
-        Assert.IsNotEmpty(known);
-        Assert.AreEqual(0, known.Min());
-        Assert.AreEqual(int.MaxValue, ranks(IntPtr.Zero));
-        Assert.AreEqual(int.MaxValue, ranks(new IntPtr(0x7FFE)));
+        var hwnd = CreateWindowEx(0, "#32770", "Window rank test", 0x80000000, 0, 0, 100, 100,
+            IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        Assert.AreNotEqual(IntPtr.Zero, hwnd, $"CreateWindowEx failed: {Marshal.GetLastWin32Error()}");
+        try
+        {
+            var ranks = OpenedFolderSnapshotPublisher.WindowRanks();
+            Assert.AreNotEqual(int.MaxValue, ranks(hwnd));
+            Assert.AreEqual(0, Core.Hook.ExplorerNativeHooks.TopLevelWindowsInZOrder().Min(ranks));
+            Assert.AreEqual(int.MaxValue, ranks(IntPtr.Zero));
+            Assert.AreEqual(int.MaxValue, ranks(new IntPtr(0x7FFE)));
+        }
+        finally { DestroyWindow(hwnd); }
     }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateWindowEx(uint exStyle, string className, string title, uint style,
+        int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr parameter);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool DestroyWindow(IntPtr hwnd);
 }

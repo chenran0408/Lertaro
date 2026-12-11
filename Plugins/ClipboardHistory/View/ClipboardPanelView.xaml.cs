@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using System.Windows.Media;
 using Lertaro.PluginSdk.Services;
 using Lertaro.PluginSdk.Windows;
 
@@ -16,6 +17,8 @@ public partial class ClipboardPanelView : UserControl
 {
     private static PluginWindow? _window;
     private static ClipboardPanelView? _instance;
+    private static string _globalWakeHotkey = string.Empty;
+    private static bool _globalSlotsEnabled;
 
     private ClipboardPanelTab _tab = ClipboardPanelTab.All;
     private readonly ClipboardPanelActions _actions;
@@ -50,6 +53,7 @@ public partial class ClipboardPanelView : UserControl
     {
         InitializeComponent();
         ClipboardPanelLabels.ApplyTo(this);
+        ApplyGlobalShortcutHint();
         _actions = new ClipboardPanelActions(this);
         _captureStatusTimer.Tick += (_, _) => RefreshCaptureStatus();
         Loaded += ViewLoaded;
@@ -157,6 +161,19 @@ public partial class ClipboardPanelView : UserControl
         return true;
     }
 
+    internal static void RefreshGlobalShortcuts(string panelHotkey, bool globalSlotsEnabled)
+    {
+        _globalWakeHotkey = panelHotkey;
+        _globalSlotsEnabled = globalSlotsEnabled;
+        _instance?.ApplyGlobalShortcutHint();
+    }
+
+    private void ApplyGlobalShortcutHint()
+    {
+        SearchBox.ToolTip = string.IsNullOrWhiteSpace(_globalWakeHotkey) ? null : $"{ClipboardPanelLabels.Title()} · {_globalWakeHotkey}";
+        KeyHints.ToolTip = _globalSlotsEnabled ? TranslationService.Get("Hotkeys_ClipboardQuickPasteSlots") : null;
+    }
+
     private bool _closing;
 
     internal void ClosePanel()
@@ -170,6 +187,7 @@ public partial class ClipboardPanelView : UserControl
         {
             if (_closing) return;
             ClipboardPanelLabels.ApplyTo(this);
+            ApplyGlobalShortcutHint();
             RebuildRows(Entries);
             RefreshCaptureStatus();
         });
@@ -236,7 +254,8 @@ public partial class ClipboardPanelView : UserControl
     private void RebuildRows(IReadOnlyList<ClipboardEntry> entries)
     {
         _pressedRow = null;
-        _wheelRemainder = 0;
+        if (_pressedAction is { IsMouseCaptured: true } action) action.ReleaseMouseCapture();
+        _pressedAction = null;
         _pendingFilter?.Cancel();
         _pendingFilter = null;
         var query = SearchBox.Text.Trim();
@@ -253,11 +272,15 @@ public partial class ClipboardPanelView : UserControl
             return;
         }
 
+        // ponytail: typical histories filter inline; larger scopes leave the previous rows visible.
+        if (scoped.Length <= 500)
+        {
+            ApplyRows(MatchRows(scoped, query, CancellationToken.None), query);
+            return;
+        }
+
         var pending = new CancellationTokenSource();
         _pendingFilter = pending;
-        Lst.IsEnabled = false;
-        EmptyText.Text = TranslationService.Get("ClipboardHistory_PanelSearching");
-        EmptyText.Visibility = Visibility.Visible;
         _actions.UpdateHintBar();
         _ = FilterRowsAsync(scoped, query, pending);
     }
@@ -322,7 +345,6 @@ public partial class ClipboardPanelView : UserControl
         }
         finally { _rebuildingRows = false; }
 
-        Lst.IsEnabled = true;
         ClipboardPanelLabels.SetEmpty(this, _items.Count == 0 && !ClipboardRuntime.Instance.StorageFailed, query.Length > 0);
         _actions.EndKeyboardSelection();
         _actions.UpdateHintBar();
@@ -430,10 +452,51 @@ public partial class ClipboardPanelView : UserControl
     }
 
     private (long Id, Point Point)? _pressedRow;
-    private int _wheelRemainder;
+    private Button? _pressedAction;
+
+    private Button? InlineActionAt(object? source)
+    {
+        var row = RowAt(source as DependencyObject);
+        var element = source as DependencyObject;
+        while (element is Visual && row != null)
+        {
+            if (element is Button { Tag: string } button) return button;
+            if (element is ListBoxItem) break;
+            element = VisualTreeHelper.GetParent(element);
+        }
+        return null;
+    }
+
+    private void PreviewRow_MouseEnter(object sender, MouseEventArgs e)
+    {
+        if (_rebuildingRows || !IsPreviewShown || e.LeftButton == MouseButtonState.Pressed || NoteEditor?.IsKeyboardFocusWithin == true) return;
+        if (sender is FrameworkElement { DataContext: ClipboardPanelItem { IsRow: true } row }
+            && _entryById.TryGetValue(row.Id, out var entry) && NoteEntryId != row.Id)
+            _actions.UpdatePreview(entry);
+    }
+
+    private void InlineAction_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (SearchPending || sender is not Button { DataContext: ClipboardPanelItem row, Tag: string action }) return;
+        switch (action)
+        {
+            case "Plain": _actions.PasteEntry(row.Id, plainText: true); break;
+            case "Pin": ClipboardRuntime.Instance.TogglePin(row.Id); break;
+            case "Delete": _actions.DeleteEntry(row); break;
+        }
+    }
 
     private void Lst_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        _pressedRow = null;
+        _pressedAction = InlineActionAt(e.OriginalSource);
+        if (_pressedAction != null)
+        {
+            if (!_pressedAction.CaptureMouse()) _pressedAction = null;
+            e.Handled = true;
+            return;
+        }
         _actions.EndKeyboardSelection();
         _pressedRow = !SearchPending && Keyboard.Modifiers == ModifierKeys.None &&
             RowAt(e.OriginalSource as DependencyObject) is { } row
@@ -442,15 +505,28 @@ public partial class ClipboardPanelView : UserControl
 
     private void Lst_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        var action = _pressedAction;
+        _pressedAction = null;
+        var releasedAction = InlineActionAt(e.OriginalSource);
+        if (action != null || releasedAction != null)
+        {
+            _pressedRow = null;
+            e.Handled = true;
+            if (action is { IsMouseCaptured: true })
+            {
+                var isClick = new Rect(action.RenderSize).Contains(e.GetPosition(action));
+                action.ReleaseMouseCapture();
+                if (isClick) InlineAction_Click(action, e);
+            }
+            return;
+        }
         var press = _pressedRow;
         _pressedRow = null;
-        if (!SearchPending && press is { } clicked && Keyboard.Modifiers == ModifierKeys.None
-            && RowAt(e.OriginalSource as DependencyObject)?.Id == clicked.Id
-            && !MovedPastDragThreshold(clicked.Point, e.GetPosition(this)))
-        {
-            e.Handled = true;
-            _actions.PasteEntry(clicked.Id);
-        }
+        if (SearchPending || press is not { } clicked || Keyboard.Modifiers != ModifierKeys.None
+            || RowAt(e.OriginalSource as DependencyObject)?.Id != clicked.Id
+            || MovedPastDragThreshold(clicked.Point, e.GetPosition(this))) return;
+        e.Handled = true;
+        _actions.PasteEntry(clicked.Id);
     }
 
     private void Lst_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -472,25 +548,6 @@ public partial class ClipboardPanelView : UserControl
     private static bool MovedPastDragThreshold(Point start, Point current) =>
         Math.Abs(current.X - start.X) >= SystemParameters.MinimumHorizontalDragDistance ||
         Math.Abs(current.Y - start.Y) >= SystemParameters.MinimumVerticalDragDistance;
-
-    private void Lst_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-    {
-        if (SearchPending || Keyboard.Modifiers != ModifierKeys.None) return;
-        e.Handled = true;
-        NavigateWheel(e.Delta);
-    }
-
-    internal void NavigateWheel(int delta)
-    {
-        const int wheelStep = 120;
-        if (Math.Sign(delta) != Math.Sign(_wheelRemainder)) _wheelRemainder = 0;
-        _wheelRemainder += delta;
-        var steps = _wheelRemainder / wheelStep;
-        _wheelRemainder %= wheelStep;
-        var direction = -Math.Sign(steps);
-        for (var step = 0; step < Math.Abs(steps); step++)
-            _actions.MoveSelection(direction);
-    }
 
     // Type-to-search (Maccy/Ditto behavior): once the user starts typing while the list -- not the
     // search box -- has focus, the keystroke seeds the search box instead of vanishing. Digits

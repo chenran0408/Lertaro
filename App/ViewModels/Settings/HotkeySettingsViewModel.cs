@@ -107,7 +107,7 @@ public class HotkeySettingsViewModel : ViewModelBase
             RefreshConfiguredHotkeyConflictWarnings();
     }
 
-    private static readonly string[] HostHotkeyProperties =
+    internal static readonly string[] HostHotkeyProperties =
     [
         nameof(ToggleHotkeyValue), nameof(QuickSwitchComboHotkey), nameof(QuickNavigationHotkey),
         nameof(ClipboardPanelHotkey),
@@ -117,80 +117,80 @@ public class HotkeySettingsViewModel : ViewModelBase
         nameof(LocalSendSendWindowHotkey), nameof(StayOpenHotkey)
     ];
 
-    private (string Property, string Value)[] GetHostHotkeyValues() =>
+    private (string Property, string Value, string LabelKey)[] GetHostHotkeyValues() =>
     [
-        (nameof(ToggleHotkeyValue), ToggleHotkeyValue),
-        (nameof(QuickSwitchComboHotkey), QuickSwitchComboHotkey),
-        (nameof(QuickNavigationHotkey), QuickNavigationHotkey),
-        (nameof(ClipboardPanelHotkey), ClipboardPanelHotkey),
-        (nameof(NextItemHotkey), NextItemHotkey),
-        (nameof(PreviousItemHotkey), PreviousItemHotkey),
-        (nameof(ActionsMenuHotkey), ActionsMenuHotkey),
-        (nameof(CompleteFromSelectionHotkey), CompleteFromSelectionHotkey),
-        (nameof(QuickLookHotkey), QuickLookHotkey),
-        (nameof(KeywordHistoryPreviousHotkey), KeywordHistoryPreviousHotkey),
-        (nameof(KeywordHistoryNextHotkey), KeywordHistoryNextHotkey),
-        (nameof(KeywordHistoryDeleteHotkey), KeywordHistoryDeleteHotkey),
-        (nameof(OpenFullWindowHotkey), OpenFullWindowHotkey),
-        (nameof(LocalSendSendWindowHotkey), LocalSendSendWindowHotkey),
-        (nameof(StayOpenHotkey), StayOpenHotkey)
+        (nameof(ToggleHotkeyValue), ToggleHotkeyValue, "Hotkeys_ToggleLabel"),
+        (nameof(QuickSwitchComboHotkey), QuickSwitchComboHotkey, "Hotkeys_QuickSwitchLabel"),
+        (nameof(QuickNavigationHotkey), QuickNavigationHotkey, "Hotkeys_QuickNavHotkey"),
+        (nameof(ClipboardPanelHotkey), ClipboardPanelHotkey, "Hotkeys_ClipboardPanelHotkey"),
+        (nameof(NextItemHotkey), NextItemHotkey, "Hotkeys_SelectNextItem"),
+        (nameof(PreviousItemHotkey), PreviousItemHotkey, "Hotkeys_SelectPreviousItem"),
+        (nameof(ActionsMenuHotkey), ActionsMenuHotkey, "Hotkeys_SelectActions"),
+        (nameof(CompleteFromSelectionHotkey), CompleteFromSelectionHotkey, "Hotkeys_SelectComplete"),
+        (nameof(QuickLookHotkey), QuickLookHotkey, "Hotkeys_SelectQuickLook"),
+        (nameof(KeywordHistoryPreviousHotkey), KeywordHistoryPreviousHotkey, "Hotkeys_KeywordHistoryPrevious"),
+        (nameof(KeywordHistoryNextHotkey), KeywordHistoryNextHotkey, "Hotkeys_KeywordHistoryNext"),
+        (nameof(KeywordHistoryDeleteHotkey), KeywordHistoryDeleteHotkey, "Hotkeys_KeywordHistoryDelete"),
+        (nameof(OpenFullWindowHotkey), OpenFullWindowHotkey, "Hotkeys_OpenFullWindow"),
+        (nameof(LocalSendSendWindowHotkey), LocalSendSendWindowHotkey, "Hotkeys_LocalSendSendWindow"),
+        (nameof(StayOpenHotkey), StayOpenHotkey, "Hotkeys_StayOpen"),
     ];
 
     private string GetHostHotkeyConflictWarning(string propertyName)
     {
-        var current = GetHostHotkeyValues().FirstOrDefault(hotkey => hotkey.Property == propertyName).Value;
-        if (string.IsNullOrWhiteSpace(current))
-            return string.Empty;
+        var host = GetHostHotkeyValues();
+        var current = host.First(hotkey => hotkey.Property == propertyName).Value;
+        if (string.IsNullOrWhiteSpace(current)) return string.Empty;
 
-        var hostConflicts = GetHostHotkeyValues()
-            .Where(hotkey => hotkey.Property != propertyName)
-            .Select(hotkey => hotkey.Value);
-        var externalConflicts = _userSettings.Favorites.Select(favorite => favorite.Hotkey)
-            .Concat(QuickPanelWake.Export().Where(binding => binding.Enabled && binding.Kind == QuickPanelWakeKind.Keyboard)
-                .Select(binding => binding.Key))
-            .Concat(string.IsNullOrWhiteSpace(SelectJumpModifier) ? Enumerable.Empty<string>()
-                : Enumerable.Range(1, 9).SelectMany(number => new[]
-                {
-                    $"{SelectJumpModifier}+D{number}", $"{SelectJumpModifier}+NumPad{number}"
-                }))
-            .Concat(FavoriteHotkeyConflicts.DynamicPluginHotkeys(_userSettings))
-            .Concat(PluginActionGroups.SelectMany(group => group.Items).Select(item => item.HotkeyValue));
+        return DescribeConflict(current, HostConflictCandidates(host.Where(hotkey => hotkey.Property != propertyName))
+            .Concat(PluginActionGroups.SelectMany(group => group.Items).Select(item => (item.HotkeyValue, item.DisplayName)))) ?? string.Empty;
+    }
 
-        return HasConfiguredHotkeyConflict(current, hostConflicts.Concat(externalConflicts))
-            ? TranslationManager.Instance["Hotkey_Conflict"]
-            : string.Empty;
+    private IEnumerable<(string Value, string Label)> HostConflictCandidates(
+        IEnumerable<(string Property, string Value, string LabelKey)> host, bool includeWake = true)
+    {
+        var tr = TranslationManager.Instance;
+        foreach (var hotkey in host) yield return (hotkey.Value, tr[hotkey.LabelKey]);
+        foreach (var favorite in _userSettings.Favorites)
+            yield return (favorite.Hotkey, string.IsNullOrWhiteSpace(favorite.Name) ? favorite.Path : favorite.Name);
+        if (includeWake)
+            foreach (var row in QuickPanelWake.Rows.Where(row => row.Enabled && row.IsKeyboard))
+                yield return (row.Key, tr["Hotkeys_QuickPanel"]);
+        if (!string.IsNullOrWhiteSpace(SelectJumpModifier))
+            for (var number = 1; number <= 9; number++)
+            {
+                yield return ($"{SelectJumpModifier}+D{number}", tr["Hotkeys_SelectJumpItem"]);
+                yield return ($"{SelectJumpModifier}+NumPad{number}", tr["Hotkeys_SelectJumpItem"]);
+            }
+        foreach (var value in FavoriteHotkeyConflicts.DynamicPluginHotkeys(_userSettings))
+            yield return (value, HotkeyStringFormat.ToDisplayText(value));
+    }
+
+    internal string? GetWakeConflictWarning(string value) => DescribeConflict(value,
+        HostConflictCandidates(GetHostHotkeyValues(), includeWake: false)
+            .Concat(PluginActionGroups.SelectMany(group => group.Items).Select(item => (item.HotkeyValue, item.DisplayName)))
+            .Concat(_userSettings.Hotkeys.PluginActionHotkeys.Values.SelectMany(actions => actions.Values)
+                .Select(key => (key, HotkeyStringFormat.ToDisplayText(key)))));
+
+    private static string? DescribeConflict(string value, IEnumerable<(string Value, string Label)> candidates)
+    {
+        foreach (var candidate in candidates)
+            if (QuickPanelWakeBindings.SameKey(value, candidate.Value))
+            {
+                var format = TranslationManager.Instance.TryGet("Hotkey_ConflictWith", out var translated)
+                    ? translated : "Conflicts with \"{0}\"";
+                return string.Format(format, candidate.Label);
+            }
+        return null;
     }
 
     private void RefreshConfiguredHotkeyConflictWarnings()
     {
         var items = PluginActionGroups.SelectMany(group => group.Items).ToArray();
-        var hostHotkeys = new[]
-            {
-                ToggleHotkeyValue, QuickSwitchComboHotkey, QuickNavigationHotkey,
-                ClipboardPanelHotkey,
-                NextItemHotkey, PreviousItemHotkey, ActionsMenuHotkey, CompleteFromSelectionHotkey,
-                QuickLookHotkey, KeywordHistoryPreviousHotkey, KeywordHistoryNextHotkey,
-                KeywordHistoryDeleteHotkey, OpenFullWindowHotkey, LocalSendSendWindowHotkey, StayOpenHotkey
-            }
-            .Concat(_userSettings.Favorites.Select(favorite => favorite.Hotkey))
-            .Concat(QuickPanelWake.Export().Where(binding => binding.Enabled && binding.Kind == QuickPanelWakeKind.Keyboard)
-                .Select(binding => binding.Key))
-            .Concat(string.IsNullOrWhiteSpace(SelectJumpModifier) ? Enumerable.Empty<string>()
-                : Enumerable.Range(1, 9).SelectMany(number => new[]
-                {
-                    $"{SelectJumpModifier}+D{number}", $"{SelectJumpModifier}+NumPad{number}"
-                }))
-            .ToArray();
-        var dynamicPluginHotkeys = FavoriteHotkeyConflicts.DynamicPluginHotkeys(_userSettings).ToArray();
-
+        var host = HostConflictCandidates(GetHostHotkeyValues()).ToArray();
         foreach (var item in items)
-        {
-            var conflicts = HasConfiguredHotkeyConflict(item.HotkeyValue,
-                    items.Where(other => !ReferenceEquals(item, other)).Select(other => other.HotkeyValue))
-                || HasConfiguredHotkeyConflict(item.HotkeyValue, hostHotkeys)
-                || HasConfiguredHotkeyConflict(item.HotkeyValue, dynamicPluginHotkeys);
-            item.SetConflictWarning(conflicts ? TranslationManager.Instance["Hotkey_Conflict"] : string.Empty);
-        }
+            item.SetConflictWarning(DescribeConflict(item.HotkeyValue, items.Where(other => !ReferenceEquals(item, other))
+                .Select(other => (other.HotkeyValue, other.DisplayName)).Concat(host)) ?? string.Empty);
 
         foreach (var property in HostHotkeyProperties)
             OnPropertyChanged($"{property}ConflictWarning");

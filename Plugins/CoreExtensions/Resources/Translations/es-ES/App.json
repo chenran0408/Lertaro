@@ -1,4 +1,12 @@
 {
+  "Blacklist_InheritedSummary": "Hereda {0} entradas de la lista de bloqueo global. Añade aquí solo aplicaciones adicionales.",
+  "Blacklist_InheritedDuplicate": "La lista de bloqueo global ya incluye esta aplicación.",
+  "Blacklist_QuickAddHint": "Escribe un nombre de proceso, p. ej. cs2.exe, y pulsa Intro",
+  "Hotkeys_RecorderActive": "Pulsa el atajo (Esc cancela)",
+  "Hotkey_ConflictWith": "En conflicto con «{0}»",
+  "Search_FooterOpen": "Abrir",
+  "Search_FooterPreview": "Vista previa",
+  "Search_FooterFullWindow": "Ventana completa",
   "Service_IndexIdle": "El índice de archivos locales está inactivo",
   "Service_IndexUnavailable": "El índice de archivos locales no está disponible. Puedes reconstruirlo en Ajustes.",
   "Blacklist_ClearSelection": "Borrar selección",

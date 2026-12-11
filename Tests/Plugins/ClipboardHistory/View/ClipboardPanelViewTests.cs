@@ -11,23 +11,6 @@ namespace Lertaro.Plugins.ClipboardHistory.Tests.View;
 public sealed class ClipboardPanelViewTests
 {
     [STATestMethod]
-    public void WheelMovesOneResultPerNotchAndSkipsGroupHeaders()
-    {
-        var panel = new ClipboardPanelView();
-        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var newest = ClipboardInstantProviderTests.Entry(2, "new", true, now);
-        var older = ClipboardInstantProviderTests.Entry(1, "old", false, now - 1000);
-        panel.ApplySnapshot([newest, older]);
-
-        panel.NavigateWheel(-60);
-        Assert.AreEqual(2L, ((ClipboardPanelItem)panel.Lst.SelectedItem).Id);
-        panel.NavigateWheel(-60);
-        Assert.AreEqual(1L, ((ClipboardPanelItem)panel.Lst.SelectedItem).Id);
-        panel.NavigateWheel(120);
-        Assert.AreEqual(2L, ((ClipboardPanelItem)panel.Lst.SelectedItem).Id);
-    }
-
-    [STATestMethod]
     public void NarrowWindowsShowHistoryFirstAndSwitchToDetailsWithoutAnEmptyColumn()
     {
         var panel = new ClipboardPanelView();
@@ -83,8 +66,8 @@ public sealed class ClipboardPanelViewTests
             ]);
             panel.SearchBox.Text = "check";
 
-            WaitForFilter(panel);
-
+            Assert.IsFalse(panel.SearchPending);
+            Assert.IsTrue(panel.Lst.IsEnabled);
             Assert.AreEqual(2L, ((ClipboardPanelItem)panel.Lst.SelectedItem).Id);
             Assert.IsTrue(panel.PasteButton.IsEnabled);
         }
@@ -123,13 +106,40 @@ public sealed class ClipboardPanelViewTests
         panel.SearchBox.Text = "no-such-item";
         Assert.AreEqual(Visibility.Collapsed, panel.SearchWatermark.Visibility);
         Assert.IsFalse(panel.PasteButton.IsEnabled);
-        Assert.IsTrue(panel.SearchPending);
+        Assert.IsFalse(panel.SearchPending);
+        Assert.IsTrue(panel.Lst.IsEnabled);
+        Assert.AreEqual(Visibility.Visible, panel.EmptyText.Visibility);
 
         panel.SearchBox.Text = "another-no-match";
-        WaitForFilter(panel);
+        Assert.IsFalse(panel.SearchPending);
 
         Assert.AreEqual(Visibility.Visible, panel.EmptyText.Visibility);
         Assert.IsFalse(panel.PasteButton.IsEnabled);
+    }
+
+    [STATestMethod]
+    public void LargeSearchRetainsVisibleRowsUntilTheLatestQueryIsReady()
+    {
+        var oldMatcher = FuzzyMatchService.IsMatchFunc;
+        FuzzyMatchService.IsMatchFunc = static (pattern, text) => text.Contains(pattern, StringComparison.OrdinalIgnoreCase);
+        try
+        {
+            var panel = new ClipboardPanelView();
+            var entries = Enumerable.Range(1, 501).Select(id => ClipboardInstantProviderTests.Entry(id, $"clip {id}", false, id)).ToArray();
+            panel.ApplySnapshot(entries);
+            var visible = panel.Lst.ItemsSource;
+
+            panel.SearchBox.Text = "no-match";
+            Assert.IsTrue(panel.SearchPending);
+            Assert.AreSame(visible, panel.Lst.ItemsSource);
+            Assert.IsTrue(panel.Lst.IsEnabled);
+            Assert.AreEqual(Visibility.Collapsed, panel.EmptyText.Visibility);
+
+            panel.SearchBox.Text = "clip 501";
+            WaitForFilter(panel);
+            Assert.AreEqual(501L, ((ClipboardPanelItem)panel.Lst.SelectedItem).Id);
+        }
+        finally { FuzzyMatchService.IsMatchFunc = oldMatcher; }
     }
 
     private static void WaitForFilter(ClipboardPanelView panel)

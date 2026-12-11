@@ -30,21 +30,50 @@ public sealed class QuickPanelMouseGestureTests
     }
 
     [TestMethod]
-    public void RightHoldDownDoesNotSynchronouslyQueryWakePolicy()
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    public void DisallowedRightHoldPassesThroughWithoutReplay(bool blacklisted, bool global)
     {
-        var policyCalls = 0;
         var settings = new UserSettings();
+        settings.Hotkeys.AllowHotkeysInFullscreen = true;
         settings.Hotkeys.QuickPanelWakeBindings =
         [new QuickPanelWakeBinding { Id = "right-hold", Kind = QuickPanelWakeKind.Hold, Button = QuickPanelWakeButton.Right }];
-        using var hook = new QuickPanelMouseGestureHook(() => settings, () => false,
-            _ => 0, (_, _, _, _) => { policyCalls++; return true; });
+        if (blacklisted) (global ? settings.BlacklistedProcesses : settings.QuickPanel.BlacklistedProcesses).Add("cs2.exe");
+        var calls = 0;
+        using var hook = new QuickPanelMouseGestureHook(() => settings, () => false, _ => 0,
+            (_, _, _, _) => { calls++; return QuickPanelMouseWakePolicy.Allows(settings, false, blacklisted, "explorer", "cs2", true); },
+            (_, _) => Assert.Fail("A disallowed click must stay native."));
 
-        Assert.IsTrue(hook.Process(0x0204, 100, 100, 1000));
-        Assert.AreEqual(0, policyCalls, "The right-button down edge must not perform process/fullscreen policy checks.");
+        Assert.IsFalse(hook.Process(0x0204, 100, 100, 1000));
+        Assert.IsFalse(hook.Process(0x0200, 120, 100, 1100));
+        Assert.IsFalse(hook.Process(0x0205, 120, 100, 1700));
+        Assert.AreEqual(1, calls);
     }
 
     [TestMethod]
-    public void ShortRightHoldReplaysOneCompleteClickWithoutWakePolicyChecks()
+    [DataRow(true)]
+    [DataRow(false)]
+    public void RightHoldRechecksPolicyAtThreshold(bool stillAllowed)
+    {
+        var settings = new UserSettings();
+        settings.Hotkeys.QuickPanelWakeBindings =
+        [new QuickPanelWakeBinding { Id = "right-hold", Kind = QuickPanelWakeKind.Hold, Button = QuickPanelWakeButton.Right, HoldMilliseconds = 600 }];
+        var replayed = new List<bool>();
+        var triggered = false;
+        using var hook = new QuickPanelMouseGestureHook(() => settings, () => false,
+            _ => 0, (_, _, _, time) => time == 1000 || stillAllowed, (_, complete) => replayed.Add(complete));
+        hook.Triggered += (_, _) => triggered = true;
+
+        Assert.IsTrue(hook.Process(0x0204, 100, 100, 1000));
+        hook.CompleteHold(100, 100, 1600);
+        Assert.AreEqual(stillAllowed, triggered);
+        CollectionAssert.AreEqual(stillAllowed ? Array.Empty<bool>() : new[] { false }, replayed);
+        Assert.AreEqual(stillAllowed, hook.Process(0x0205, 100, 100, 1700));
+    }
+
+    [TestMethod]
+    public void ShortRightHoldReplaysOneCompleteClickAfterDownEdgePolicyCheck()
     {
         var policyCalls = 0;
         var replayed = new List<(QuickPanelWakeButton Button, bool CompleteClick)>();
@@ -57,7 +86,7 @@ public sealed class QuickPanelMouseGestureTests
         Assert.IsTrue(hook.Process(0x0204, 100, 100, 1000), "The hook owns the right-button down while checking for a hold gesture.");
         Assert.IsTrue(hook.Process(0x0205, 100, 100, 1010), "The short press is consumed after replaying the original click.");
 
-        Assert.AreEqual(0, policyCalls, "An ordinary short press must not query process or fullscreen policy.");
+        Assert.AreEqual(1, policyCalls);
         CollectionAssert.AreEqual(new[] { (QuickPanelWakeButton.Right, true) }, replayed);
     }
 
@@ -96,7 +125,7 @@ public sealed class QuickPanelMouseGestureTests
         Assert.IsFalse(hook.Process(0x0200, 110, 100, 1010), "The move that cancels the gesture continues to the system.");
         Assert.IsFalse(hook.Process(0x0205, 110, 100, 1020), "The matching up continues to the system.");
 
-        Assert.AreEqual(0, policyCalls);
+        Assert.AreEqual(1, policyCalls);
         CollectionAssert.AreEqual(Array.Empty<QuickPanelWakeButton>(), deferred,
             "The movement-cancel DOWN must be replayed synchronously before the move and matching UP pass through.");
         CollectionAssert.AreEqual(new[] { (QuickPanelWakeButton.Right, false) }, replayed,

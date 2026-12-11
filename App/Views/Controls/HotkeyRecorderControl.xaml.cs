@@ -95,7 +95,7 @@ public partial class HotkeyRecorderControl : System.Windows.Controls.UserControl
             _trackedModifiers = ModifierKeys.None;
             _realKeyPressedDuringModifierHold = false;
         };
-        IsKeyboardFocusWithinChanged += (_, _) => UpdateRecordingFocus(IsKeyboardFocusWithin);
+        HotkeyBox.IsKeyboardFocusedChanged += (_, _) => UpdateRecordingFocus(HotkeyBox.IsKeyboardFocused);
         Unloaded += (_, _) => UpdateRecordingFocus(false);
         IsVisibleChanged += (_, e) => { if (e.NewValue is false) UpdateRecordingFocus(false); };
     }

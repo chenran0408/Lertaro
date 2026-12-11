@@ -15,6 +15,7 @@ internal sealed class QuickPanelMouseGestureHook : IDisposable
     private readonly Dictionary<string, QuickPanelMouseGestureDetector> _circles = new();
     private readonly TimerProc _timerProc;
     private UserSettings? _cachedSettings;
+    private QuickPanelMouseWakePolicy.WindowIdentity _targetIdentity, _foregroundIdentity;
     private QuickPanelWakeTestSession? _cachedTest, _pressTest;
     private QuickPanelWakeBinding[] _rules = [];
     private QuickPanelWakeBinding? _pressRule;
@@ -69,10 +70,8 @@ internal sealed class QuickPanelMouseGestureHook : IDisposable
             var rule = _rules.FirstOrDefault(r => (r.Kind is QuickPanelWakeKind.Hold or QuickPanelWakeKind.Click) && r.Button == pressed);
             if (rule == null || _press.OwnsPress) return false;
             var root = RootAt(x, y);
-            // Do not query target/foreground process names or fullscreen state on the down edge.
-            // A short hold is replayed as a normal click on release; policy is needed only when a
-            // gesture is about to fire (on the hold timer or click release).
             if (Modified()) { Report(test, "Wake_TestModifier", time); return false; }
+            if (test == null && !_allowed(root, settings, null, time)) return false;
             _pressWindow = root; _pressRule = rule; _pressTest = test;
             _scale = Math.Max(1, GetDpiForWindow(root) / 96d);
             _press.BeginHold(x, y, time, rule.HoldMilliseconds, rule.MovementTolerance * _scale);
@@ -98,7 +97,7 @@ internal sealed class QuickPanelMouseGestureHook : IDisposable
             _lastMove = time;
             if (_press.OwnsPress || Modified() || AnyButtonDown()) { ResetCircles(); return false; }
             var root = RootAt(x, y);
-            if (!Allowed(root, settings, test, time)) { ResetCircles(); return false; }
+            if (!_allowed(root, settings, test, time)) { ResetCircles(); return false; }
             if (root != _circleWindow) { ResetCircles(); _circleWindow = root; _scale = Math.Max(1, GetDpiForWindow(root) / 96d); }
             foreach (var rule in _rules.Where(r => r.Kind == QuickPanelWakeKind.Circle))
             {
@@ -116,6 +115,7 @@ internal sealed class QuickPanelMouseGestureHook : IDisposable
     {
         if (ReferenceEquals(settings, _cachedSettings) && ReferenceEquals(test, _cachedTest)) return;
         _cachedSettings = settings; _cachedTest = test;
+        _targetIdentity = _foregroundIdentity = default;
         _rules = (test != null ? new[] { test.Request.Binding } : QuickPanelWakeBindings.Get(settings.Hotkeys))
             .Where(r => r != null && r.Enabled && QuickPanelWakeBindings.Validate(r) == null && r.Kind != QuickPanelWakeKind.Keyboard)
             .DistinctBy(r => r.Id).ToArray();
@@ -123,7 +123,7 @@ internal sealed class QuickPanelMouseGestureHook : IDisposable
         _circles.Clear();
         foreach (var rule in _rules.Where(r => r.Kind == QuickPanelWakeKind.Circle)) _circles[rule.Id] = new();
         _circleWindow = 0;
-        if (_press.HasPendingHold) _press.CancelPendingHold();
+        if (_press.HasPendingHold) ReturnPressToSystem();
     }
 
     private void TimerTick(nint hwnd, uint message, nuint id, uint time)
@@ -132,17 +132,23 @@ internal sealed class QuickPanelMouseGestureHook : IDisposable
         {
             if (id != _timer) return;
             StopTimer();
-            var test = QuickPanelWakeTestSession.Current;
-            var settings = _settings();
-            if (_pressRule is not { } rule || !ReferenceEquals(test, _pressTest)
-                || !ReferenceEquals(settings, _cachedSettings) || Modified()
-                || !GetCursorPos(out var point) || RootAt(point.X, point.Y) != _pressWindow
-                || !_allowed(_pressWindow, settings, test, time))
-            { _press.CancelPendingHold(); return; }
-            _press.Move(point.X, point.Y);
-            if (_press.TryFireHold(time)) Fire(_pressWindow, rule, test);
+            if (GetCursorPos(out var point)) CompleteHold(point.X, point.Y, time);
+            else ReturnPressToSystem();
         }
-        catch (Exception ex) { _press.CancelPendingHold(); Logger.Log($"[MouseWake] Long press failed: {ex.Message}", LogLevel.Warn); }
+        catch (Exception ex) { ReturnPressToSystem(); Logger.Log($"[MouseWake] Long press failed: {ex.Message}", LogLevel.Warn); }
+    }
+
+    internal void CompleteHold(int x, int y, uint time)
+    {
+        var test = QuickPanelWakeTestSession.Current;
+        var settings = _settings();
+        if (_pressRule is not { } rule || !ReferenceEquals(test, _pressTest)
+            || !ReferenceEquals(settings, _cachedSettings) || Modified()
+            || RootAt(x, y) != _pressWindow || !_allowed(_pressWindow, settings, test, time))
+        { ReturnPressToSystem(); return; }
+        _press.Move(x, y);
+        if (_press.TryFireHold(time)) Fire(_pressWindow, rule, test);
+        else ReturnPressToSystem();
     }
 
     private void Fire(nint root, QuickPanelWakeBinding rule, QuickPanelWakeTestSession? test)
@@ -161,16 +167,15 @@ internal sealed class QuickPanelMouseGestureHook : IDisposable
         if (test == null || (_lastReason == reason && unchecked(time - _lastReport) < 1000)) return;
         _lastReport = time; _lastReason = reason; QuickPanelWakeTestSession.Report(test, reason);
     }
-    private static string? ProcessOf(nint root)
-    {
-        ExplorerNativeHooks.GetWindowThreadProcessId(root, out var pid);
-        return pid == 0 ? null : ForegroundProcessGate.GetProcessNameWithoutExtension(pid);
-    }
     private bool Allowed(nint root, UserSettings settings, QuickPanelWakeTestSession? test, uint time)
     {
-        var reason = root == 0 ? "Wake_TestLocation" : QuickPanelMouseWakePolicy.Reason(settings, _suspended(),
-            ExplorerNativeHooks.IsDesktopWindow(root, out _), ProcessOf(root),
-            ProcessOf(ExplorerNativeHooks.GetForegroundWindow()), FullscreenHelper.IsForegroundWindowFullScreen(), test?.Request);
+        if (root == 0) { Report(test, "Wake_TestLocation", time); return false; }
+        _targetIdentity = _targetIdentity.Read(root, time, checkDesktop: true);
+        _foregroundIdentity = _foregroundIdentity.Read(ExplorerNativeHooks.GetForegroundWindow(), time, checkDesktop: false);
+        var reason = QuickPanelMouseWakePolicy.Reason(settings, _suspended(), _targetIdentity.IsDesktop,
+            _targetIdentity.Process, _foregroundIdentity.Process, fullscreen: false, test?.Request);
+        if (reason == null && !settings.Hotkeys.AllowHotkeysInFullscreen && FullscreenHelper.IsForegroundWindowFullScreen())
+            reason = "Wake_TestFullscreen";
         if (reason != null) Report(test, reason, time);
         return reason == null;
     }

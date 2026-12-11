@@ -156,10 +156,10 @@ internal sealed class ClipboardPanelActions(ClipboardPanelView view)
         PasteEntry(selectable[oneBased - 1]);
     }
 
-    internal void PasteEntry(long id)
+    internal void PasteEntry(long id, bool plainText = false)
     {
         if (view._entryById.TryGetValue(id, out var entry))
-            _ = PasteAsync([entry], plainText: false);
+            _ = PasteAsync([entry], plainText);
     }
 
     private async Task PasteAsync(IReadOnlyList<ClipboardEntry> entries, bool plainText)
@@ -186,6 +186,11 @@ internal sealed class ClipboardPanelActions(ClipboardPanelView view)
     public void DeleteSelected()
     {
         if (view.Lst.SelectedItems.Count != 1 || view.Lst.SelectedItem is not ClipboardPanelItem { IsRow: true } item) return;
+        DeleteEntry(item);
+    }
+
+    internal void DeleteEntry(ClipboardPanelItem item)
+    {
         // Remember where the user was: after the reload the deleted id is gone, and without this
         // the selection would jump back to the very top of the list.
         var items = view._items;
@@ -283,13 +288,13 @@ internal sealed class ClipboardPanelActions(ClipboardPanelView view)
 
     // --- preview and hint bar ---
 
-    public void UpdatePreview()
+    public void UpdatePreview(ClipboardEntry? hovered = null)
     {
         if (!view.IsPreviewShown) return;
-        var entry = SelectedEntry();
+        var entry = hovered ?? SelectedEntry();
+        if (hovered != null && view.NoteEditor?.IsKeyboardFocusWithin == true) return;
         FlushNote();
-        view.PreviewTitle.Text = entry is null ? string.Empty : ClipboardPanelLabels.Subtitle(entry);
-        view.PreviewContext.Text = view.PreviewTitle.Text;
+        view.PreviewContext.Text = entry is null ? string.Empty : ClipboardPanelLabels.Subtitle(entry);
         view.NoteEditor = ClipboardPanelPreview.Apply(view.PreviewContent, view.PreviewTitle, entry, ImagesDirectory(),
             text => { if (entry != null && text != entry.Note) ClipboardRuntime.Instance.SetNote(entry.Id, text); });
         if (view.NoteEditor != null)
@@ -330,6 +335,9 @@ internal sealed class ClipboardPanelActions(ClipboardPanelView view)
         view.PasteButton.IsEnabled = !view.SearchPending && !view.PastePending && canPaste;
         view.CopyButton.IsEnabled = !view.SearchPending && !view.PastePending && selected.Count == 1;
         view.PreviewToggle.IsEnabled = !view.IsCompactLayout || view.IsCompactPreviewOpen || (!view.SearchPending && selected.Count == 1);
+        var showKeys = selected.Count <= 1 && !view.IsCompactPreviewOpen;
+        view.KeyHints.Visibility = showKeys ? Visibility.Visible : Visibility.Collapsed;
+        view.HintBar.Visibility = showKeys ? Visibility.Collapsed : Visibility.Visible;
         view.HintBar.Text = selected.Count > 1
             ? canPaste
                 ? string.Format(TranslationService.Get("ClipboardHistory_PanelSelectedMerge"), selected.Count)

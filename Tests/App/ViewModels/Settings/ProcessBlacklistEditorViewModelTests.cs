@@ -70,7 +70,6 @@ public sealed class ProcessBlacklistEditorViewModelTests
     {
         var vm = new ProcessBlacklistEditorViewModel(new[] { "first.exe", "second.exe" });
         vm.EditProcessCommand.Execute(vm.Items[0]);
-        Assert.IsTrue(vm.IsManualEditorOpen);
         vm.NewProcessName = "SECOND";
         vm.AddProcessCommand.Execute(null);
         CollectionAssert.AreEqual(new[] { "first.exe", "second.exe" }, vm.ToSettingsList());

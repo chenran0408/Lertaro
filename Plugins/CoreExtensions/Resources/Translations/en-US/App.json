@@ -1,4 +1,12 @@
 {
+  "Blacklist_InheritedSummary": "Inherits {0} global blacklist entries. Add only extra apps here.",
+  "Blacklist_InheritedDuplicate": "This app is already covered by the global blacklist.",
+  "Blacklist_QuickAddHint": "Enter a process name, e.g. cs2.exe, and press Enter",
+  "Hotkeys_RecorderActive": "Press shortcut (Esc cancels)",
+  "Hotkey_ConflictWith": "Conflicts with “{0}”",
+  "Search_FooterOpen": "Open",
+  "Search_FooterPreview": "Preview",
+  "Search_FooterFullWindow": "Full window",
   "Service_IndexIdle": "Local file index is idle",
   "Service_IndexUnavailable": "Local file index unavailable. Open Settings to rebuild it.",
   "Blacklist_ClearSelection": "Clear selection",

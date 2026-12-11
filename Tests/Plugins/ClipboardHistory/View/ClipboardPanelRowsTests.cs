@@ -34,7 +34,7 @@ public sealed class ClipboardPanelRowsTests
         var slots = items.Where(item => item.IsRow).Select(item => item.SlotText).ToList();
         Assert.HasCount(12, slots);
         CollectionAssert.AreEqual(
-            new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "", "", "" }, slots);
+            new[] { "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6", "Ctrl+7", "Ctrl+8", "Ctrl+9", "", "", "" }, slots);
     }
 
     [TestMethod]
