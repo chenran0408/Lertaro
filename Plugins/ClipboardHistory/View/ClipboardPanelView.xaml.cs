@@ -107,6 +107,7 @@ public partial class ClipboardPanelView : UserControl
         if (_window == null || _instance == null)
         {
             var anchor = ClipboardPanelPlacement.ReadAnchor();
+            var foreground = ClipboardPassiveInput.GetForegroundWindow();
             var view = new ClipboardPanelView
             {
                 PasteTarget = ClipboardRuntime.Instance.CapturePasteTarget(),
@@ -125,6 +126,8 @@ public partial class ClipboardPanelView : UserControl
             window.ContentHostControl.VerticalContentAlignment = VerticalAlignment.Stretch;
             window.ContentHostControl.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             window.ContentHostControl.Content = view;
+            var passive = !ClipboardSettings.TakeFocusOnOpen && PasteBackHelper.SupportsPassiveInput(foreground);
+            if (passive) ConfigurePassiveWindow(window);
             ClipboardPanelPlacement.PositionHandle(window, anchor, savedWidth, savedHeight);
             var openedWidth = window.Width;
             var openedHeight = window.Height;
@@ -132,6 +135,7 @@ public partial class ClipboardPanelView : UserControl
             window.Closing += (_, _) =>
             {
                 view._closing = true;
+                view.StopPassiveInput();
                 view._actions.FlushNote();
             };
             window.Closed += (_, _) =>
@@ -152,19 +156,17 @@ public partial class ClipboardPanelView : UserControl
             _window = window;
             _instance = view;
             window.Show();
+            if (passive && view.StartPassiveInput(window, foreground)) return true;
+            view.EnterSearchMode();
         }
-
-        if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
-        _instance.SearchBox.Text = string.Empty;
-        _window.Activate();
-        _instance.SearchBox.Focus();
         return true;
     }
 
-    internal static void RefreshGlobalShortcuts(string panelHotkey, bool globalSlotsEnabled)
+    internal static void RefreshGlobalShortcuts(string panelHotkey, bool globalSlotsEnabled, int wakeVirtualKey, ModifierKeys wakeModifiers)
     {
         _globalWakeHotkey = panelHotkey;
         _globalSlotsEnabled = globalSlotsEnabled;
+        _wakeShortcut = (wakeVirtualKey, wakeModifiers);
         _instance?.ApplyGlobalShortcutHint();
     }
 
@@ -613,7 +615,7 @@ public partial class ClipboardPanelView : UserControl
     private void PreviewToggle_Click(object sender, RoutedEventArgs e)
     {
         TogglePreview();
-        SearchBox.Focus();
+        if (!IsPassive) SearchBox.Focus();
     }
 
     internal void TogglePreview()
@@ -674,6 +676,7 @@ public partial class ClipboardPanelView : UserControl
 
     private void View_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (IsPassive) return;
         if (IsCompactPreviewOpen && e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None)
         {
             CloseCompactPreview();
@@ -684,6 +687,14 @@ public partial class ClipboardPanelView : UserControl
         var focus = SearchBox.IsKeyboardFocusWithin ? ClipboardPanelFocus.Search
             : Lst.IsKeyboardFocusWithin ? ClipboardPanelFocus.List : ClipboardPanelFocus.Other;
         var result = ClipboardPanelKeys.Resolve(e.Key, Keyboard.Modifiers, focus, SearchBox.Text.Length > 0);
+        if (result.Action == ClipboardPanelAction.None) return;
+        RunKeyAction(result);
+        e.Handled = true;
+    }
+
+    private void RunKeyAction(ClipboardPanelKeyResult result)
+    {
+        if (_closing) return;
         switch (result.Action)
         {
             case ClipboardPanelAction.None:
@@ -700,6 +711,12 @@ public partial class ClipboardPanelView : UserControl
             case ClipboardPanelAction.MoveBottom:
                 _actions.MoveSelectionEdge(+1);
                 break;
+            case ClipboardPanelAction.MovePageUp:
+                _actions.MoveSelectionPage(-1);
+                break;
+            case ClipboardPanelAction.MovePageDown:
+                _actions.MoveSelectionPage(+1);
+                break;
             case ClipboardPanelAction.ExtendUp:
                 _actions.ExtendSelection(-1);
                 break;
@@ -712,7 +729,8 @@ public partial class ClipboardPanelView : UserControl
             case ClipboardPanelAction.ClearSearch:
                 // Esc's first press: empty the query, keep the panel up and the caret in the box so
                 // the next keystrokes are a fresh search; the second press falls through to Close.
-                ClearSearch_Click(this, e);
+                SearchBox.Clear();
+                SearchBox.Focus();
                 break;
             case ClipboardPanelAction.PasteSelected:
                 _actions.PasteSelected(plainText: false);
@@ -727,15 +745,14 @@ public partial class ClipboardPanelView : UserControl
                 _actions.TogglePinSelected();
                 break;
             case ClipboardPanelAction.Close:
-                ClosePanel();
+                DismissWithKeyboard();
                 break;
             case ClipboardPanelAction.FocusSearch:
-                SearchBox.Focus();
+                EnterSearchMode();
                 break;
             case ClipboardPanelAction.PasteByIndex:
                 _actions.PasteByIndex(result.Index);
                 break;
         }
-        e.Handled = true;
     }
 }

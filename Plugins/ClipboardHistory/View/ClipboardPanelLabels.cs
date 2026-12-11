@@ -117,13 +117,7 @@ internal static class ClipboardPanelLabels
         view.PasteButton.Content = TranslationService.Get("ClipboardHistory_Paste");
         view.CopyButton.Content = TranslationService.Get("ClipboardHistory_Copy");
         view.HintBar.Text = HintBar();
-        view.KeyHints.ItemsSource = new[]
-        {
-            new { Key = TranslationService.Get("ClipboardHistory_PanelClickOrEnter"), Action = TranslationService.Get("ClipboardHistory_Paste") },
-            new { Key = "Ctrl+↵", Action = PlainText() },
-            new { Key = "Ctrl+P", Action = Pin(false) },
-            new { Key = "Del", Action = Delete() },
-        };
+        SetKeyHints(view);
         SetSort(view);
         view.TabAll.Content = TabLabel(ClipboardPanelTab.All);
         view.TabText.Content = TabLabel(ClipboardPanelTab.Text);
@@ -131,6 +125,27 @@ internal static class ClipboardPanelLabels
         view.TabFiles.Content = TabLabel(ClipboardPanelTab.Files);
         view.TabFavorites.Content = TabLabel(ClipboardPanelTab.Favorites);
         SetPreview(view);
+    }
+
+    public static void SetKeyHints(ClipboardPanelView view)
+    {
+        var paste = TranslationService.Get("ClipboardHistory_Paste");
+        view.KeyHints.ItemsSource = view.IsPassive
+            ? new[]
+            {
+                new { Key = TranslationService.Get("ClipboardHistory_PanelClick"), Action = paste },
+                new { Key = "↑/↓ + Enter", Action = paste },
+                new { Key = "Ctrl+Enter", Action = PlainText() },
+                new { Key = "Ctrl+F", Action = TranslationService.Get("ClipboardHistory_PanelSearchAction") },
+                new { Key = "Esc", Action = TranslationService.Get("ClipboardHistory_PanelCloseAction") },
+            }
+            : new[]
+            {
+                new { Key = TranslationService.Get("ClipboardHistory_PanelClickOrEnter"), Action = paste },
+                new { Key = "Ctrl+↵", Action = PlainText() },
+                new { Key = "Ctrl+P", Action = Pin(false) },
+                new { Key = "Del", Action = Delete() },
+            };
     }
 
     public static void SetPreview(ClipboardPanelView view)

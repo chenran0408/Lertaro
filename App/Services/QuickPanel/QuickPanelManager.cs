@@ -1,7 +1,10 @@
 using System.Runtime.InteropServices;
+using System.Windows.Input;
 using Lertaro.App.Converters;
 using Lertaro.App.ViewModels.QuickPanel;
 using Lertaro.App.Views.QuickPanel;
+using Lertaro.Core.Hook.InlineSearch;
+using ModifierMask = Lertaro.Core.Hook.InlineSearch.KeyboardUtils.ModifierMask;
 
 namespace Lertaro.App.Services.QuickPanel;
 
@@ -112,9 +115,17 @@ public sealed partial class QuickPanelManager : IDisposable
     internal static void RefreshClipboardShortcuts(Core.HotkeyPageSettings hotkeys)
     {
         var provider = QuickPanelPluginTabs.Available.FirstOrDefault(p => p.GetType().Name == "ClipboardTabProvider");
+        Core.HotkeyStringFormat.ParseCombo(hotkeys.ClipboardPanelHotkey, out var modifiers, out var key);
+        var mask = KeyboardUtils.ParseModifiers(modifiers);
+        var wakeModifiers =
+            (mask.HasFlag(ModifierMask.Control) ? ModifierKeys.Control : 0) |
+            (mask.HasFlag(ModifierMask.Alt) ? ModifierKeys.Alt : 0) |
+            (mask.HasFlag(ModifierMask.Shift) ? ModifierKeys.Shift : 0) |
+            (mask.HasFlag(ModifierMask.Windows) ? ModifierKeys.Windows : 0);
         provider?.GetType().GetMethod("RefreshShortcuts",
             System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)?.Invoke(null,
-            [Core.HotkeyStringFormat.ToDisplayText(hotkeys.ClipboardPanelHotkey), hotkeys.ClipboardQuickPasteSlots]);
+            [Core.HotkeyStringFormat.ToDisplayText(hotkeys.ClipboardPanelHotkey), hotkeys.ClipboardQuickPasteSlots,
+             KeyboardUtils.GetKeyVirtualCode(key), wakeModifiers]);
     }
 
     public void ShowClipboard()

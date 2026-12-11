@@ -19,15 +19,16 @@ internal static class PasteBackHelper
         return false;
     }
 
-    internal static async Task<bool> PasteAsync(SourceWindow target, Func<Task> writeToClipboard)
+    internal static async Task<bool> PasteAsync(SourceWindow target, Func<Task> writeToClipboard, bool requireForeground = false)
     {
         if (!CanPaste(target)) return false;
         await WaitForShortcutReleaseAsync().ConfigureAwait(false);
-        EnsureTargetStillIntended(target);
+        EnsureTargetStillIntended(target, requireForeground);
         await writeToClipboard().ConfigureAwait(false);
-        EnsureTargetStillIntended(target);
+        EnsureTargetStillIntended(target, requireForeground);
         if (GetForegroundWindow() != target.Handle)
         {
+            if (requireForeground) throw new InvalidOperationException("Paste target is not focused.");
             SetForegroundWindow(target.Handle);
             // Cross-thread activation can return before the target's input queue activates its HWND.
             var started = Stopwatch.GetTimestamp();
@@ -52,10 +53,12 @@ internal static class PasteBackHelper
         throw new Win32Exception(error);
     }
 
-    private static void EnsureTargetStillIntended(SourceWindow target)
+    private static void EnsureTargetStillIntended(SourceWindow target, bool requireForeground = false)
     {
-        var foreground = SourceWindow.Read(GetForegroundWindow());
+        var hwnd = GetForegroundWindow();
+        var foreground = requireForeground ? null : SourceWindow.Read(hwnd);
         if (!target.IsAlive ||
+            (requireForeground && hwnd != target.Handle) ||
             (foreground is { } fg && fg.ProcessId != Environment.ProcessId && fg.ProcessId != target.ProcessId))
             throw new InvalidOperationException("Paste target changed.");
     }
@@ -87,6 +90,18 @@ internal static class PasteBackHelper
 
     private static Input Key(ushort key, bool up) => new() { Type = 1, Data = new InputUnion
         { Keyboard = new KeyboardInput { VirtualKey = key, Flags = up ? 2u : 0u } } };
+
+    internal static bool SupportsPassiveInput(nint foreground)
+    {
+        if (GetWindowThreadProcessId(foreground, out var processId) == 0) return foreground == 0;
+        try { return !HasHigherIntegrity((int)processId); }
+        catch (Win32Exception) { return false; }
+    }
+
+    internal static void RestoreFromPanel(nint panel, SourceWindow? target)
+    {
+        if (GetForegroundWindow() == panel && target is { IsAlive: true }) SetForegroundWindow(target.Handle);
+    }
 
     private static bool HasHigherIntegrity(int processId)
     {
@@ -139,6 +154,8 @@ internal static class PasteBackHelper
     private static extern short GetAsyncKeyState(int virtualKey);
     [DllImport("user32.dll")]
     private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetForegroundWindow(nint hwnd);
     [DllImport("kernel32.dll")]

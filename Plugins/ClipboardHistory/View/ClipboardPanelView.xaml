@@ -132,7 +132,7 @@
                            IsHitTestVisible="False" Margin="12,0,8,0"/>
                 <TextBox x:Name="SearchBox" Grid.Column="1" Margin="0,6,8,6" BorderThickness="0"
                          Background="Transparent" VerticalContentAlignment="Center" FontSize="14"
-                         TextChanged="SearchBox_TextChanged"/>
+                         TextChanged="SearchBox_TextChanged" PreviewMouseLeftButtonDown="SearchBox_PreviewMouseLeftButtonDown"/>
                 <TextBlock x:Name="SearchWatermark" Grid.Column="1" VerticalAlignment="Center" IsHitTestVisible="False"
                            Foreground="{DynamicResource TextSecondary}" FontSize="13"/>
                 <Button x:Name="ClearSearchButton" Grid.Column="2" Content="✕" Width="28" Margin="0,0,3,0"

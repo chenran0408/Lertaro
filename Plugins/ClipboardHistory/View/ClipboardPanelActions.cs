@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using Lertaro.PluginSdk.Services;
 
@@ -70,6 +71,26 @@ internal sealed class ClipboardPanelActions(ClipboardPanelView view)
         while (index >= 0 && index < items.Count && items[index].IsHeader)
             index += direction;
         if (index < 0 || index >= items.Count) return;
+        EndKeyboardSelection();
+        view.Lst.SelectedIndex = index;
+        view.Lst.ScrollIntoView(view.Lst.SelectedItem);
+    }
+
+    public void MoveSelectionPage(int direction)
+    {
+        // ponytail: estimate a viewport from the selected row's height. For exact paging across
+        // mixed-height rows, walk the realized item bounds and account for partial rows.
+        var index = view.Lst.SelectedIndex;
+        var row = index < 0 ? null : view.Lst.ItemContainerGenerator.ContainerFromIndex(index) as ListBoxItem;
+        var remaining = Math.Max(1, (int)(view.Lst.ActualHeight / Math.Max(1, row?.ActualHeight ?? 40)));
+        var items = view._items;
+        for (var next = index + direction; next >= 0 && next < items.Count; next += direction)
+        {
+            if (items[next].IsHeader) continue;
+            index = next;
+            if (--remaining == 0) break;
+        }
+        if (index < 0 || index == view.Lst.SelectedIndex) return;
         EndKeyboardSelection();
         view.Lst.SelectedIndex = index;
         view.Lst.ScrollIntoView(view.Lst.SelectedItem);
@@ -171,7 +192,8 @@ internal sealed class ClipboardPanelActions(ClipboardPanelView view)
         {
             // Keep activation until the return window receives focus, so Windows can bring it
             // forward directly instead of selecting another window when this panel closes.
-            var paste = ClipboardRuntime.Instance.StartPaste(entries, !plainText, view.PasteTarget);
+            var paste = ClipboardRuntime.Instance.StartPaste(entries, !plainText, view.PasteTarget,
+                requireForeground: view.IsPassive);
             if (paste != null && await paste) view.ClosePanel();
         }
         finally
@@ -335,7 +357,7 @@ internal sealed class ClipboardPanelActions(ClipboardPanelView view)
         view.PasteButton.IsEnabled = !view.SearchPending && !view.PastePending && canPaste;
         view.CopyButton.IsEnabled = !view.SearchPending && !view.PastePending && selected.Count == 1;
         view.PreviewToggle.IsEnabled = !view.IsCompactLayout || view.IsCompactPreviewOpen || (!view.SearchPending && selected.Count == 1);
-        var showKeys = selected.Count <= 1 && !view.IsCompactPreviewOpen;
+        var showKeys = selected.Count <= 1 && (view.IsPassive || !view.IsCompactPreviewOpen);
         view.KeyHints.Visibility = showKeys ? Visibility.Visible : Visibility.Collapsed;
         view.HintBar.Visibility = showKeys ? Visibility.Collapsed : Visibility.Visible;
         view.HintBar.Text = selected.Count > 1

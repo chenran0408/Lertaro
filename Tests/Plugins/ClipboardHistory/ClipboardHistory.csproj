@@ -27,6 +27,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The panel's PluginWindow loads its chrome resources from the host assembly. -->
+    <ProjectReference Include="..\..\..\App\App.csproj" />
     <ProjectReference Include="..\..\..\Plugins\ClipboardHistory\ClipboardHistory.csproj" />
   </ItemGroup>
 

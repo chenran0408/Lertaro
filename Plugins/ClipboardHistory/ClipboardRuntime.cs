@@ -215,7 +215,8 @@ internal sealed class ClipboardRuntime : IDisposable
         return StartPaste([ordered[oneBased - 1]], true, PasteTargetTracker.ReadExternalForeground()) != null;
     }
 
-    internal Task<bool>? StartPaste(IReadOnlyList<ClipboardEntry> entries, bool keepFormat, SourceWindow? target)
+    internal Task<bool>? StartPaste(IReadOnlyList<ClipboardEntry> entries, bool keepFormat, SourceWindow? target,
+        bool requireForeground = false)
     {
         var merged = entries.Count == 1 ? entries[0] : ClipboardMergeSupport.MergeForPaste(entries);
         try
@@ -223,17 +224,19 @@ internal sealed class ClipboardRuntime : IDisposable
             if (_stopping || merged == null || _monitor == null || !PasteBackHelper.CanPaste(target)) return null;
             var pastedIds = entries.Where(entry => entries.Count == 1 || entry.Kind != ClipboardEntryKind.Image)
                 .Select(entry => entry.Id).ToArray();
-            return PasteAndCountAsync(target!, merged, keepFormat, pastedIds);
+            return PasteAndCountAsync(target!, merged, keepFormat, pastedIds, requireForeground);
         }
         catch (Exception ex) { LogFailure(ex); PasteBackHelper.Notify("ClipboardHistory_PasteFailed"); return null; }
     }
 
-    private async Task<bool> PasteAndCountAsync(SourceWindow target, ClipboardEntry entry, bool keepFormat, long[] ids)
+    private async Task<bool> PasteAndCountAsync(SourceWindow target, ClipboardEntry entry, bool keepFormat, long[] ids,
+        bool requireForeground)
     {
         var sent = false;
         await RunClipboardActionAsync(async () =>
         {
-            sent = await PasteBackHelper.PasteAsync(target, () => WriteEntryAsync(entry, keepFormat)).ConfigureAwait(false);
+            sent = await PasteBackHelper.PasteAsync(target, () => WriteEntryAsync(entry, keepFormat), requireForeground)
+                .ConfigureAwait(false);
             if (sent) CountPastes(ids);
         }).ConfigureAwait(false);
         return sent;
@@ -434,6 +437,7 @@ internal sealed class ClipboardRuntime : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        View.ClipboardPanelView.CloseOpenPanel();
         StopAsync().GetAwaiter().GetResult();
         _retentionStop.Dispose();
         PluginSettingsService.SettingChanged -= SettingChanged;

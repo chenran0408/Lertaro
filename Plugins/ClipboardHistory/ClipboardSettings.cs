@@ -24,6 +24,7 @@ internal static class ClipboardSettings
     private const int MaxStorageMBCap = 2048;
 
     public static bool Enabled => PluginSettingsService.GetSetting(PluginId, "Enabled", true);
+    public static bool TakeFocusOnOpen => PluginSettingsService.GetSetting(PluginId, "TakeFocusOnOpen", false);
 
     // Same defensive pattern as WindowSwitcher's GetTriggerKeyword: the host strips only words
     // providers publish, so an empty value must fall back to the default instead of silently
@@ -89,6 +90,14 @@ internal static class ClipboardSettings
                 DescriptionKey = "ClipboardHistory_Config_EnabledDesc",
                 FieldType = ConfigFieldType.Boolean,
                 DefaultValue = true
+            },
+            new PluginConfigField
+            {
+                Key = "TakeFocusOnOpen",
+                LabelKey = "ClipboardHistory_Config_TakeFocusOnOpenLabel",
+                DescriptionKey = "ClipboardHistory_Config_TakeFocusOnOpenDesc",
+                FieldType = ConfigFieldType.Boolean,
+                DefaultValue = false
             },
             new PluginConfigField
             {

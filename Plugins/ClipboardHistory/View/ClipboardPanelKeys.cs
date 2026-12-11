@@ -10,6 +10,8 @@ internal enum ClipboardPanelAction
     MoveDown,
     MoveTop,
     MoveBottom,
+    MovePageUp,
+    MovePageDown,
     ExtendUp,
     ExtendDown,
     SelectAll,
@@ -35,21 +37,27 @@ internal enum ClipboardPanelFocus
     Search,
     List,
     Other,
+    Passive,
 }
 
 internal static class ClipboardPanelKeys
 {
-    public static ClipboardPanelKeyResult Resolve(Key key, ModifierKeys modifiers, ClipboardPanelFocus focus, bool searchHasText)
+    public static ClipboardPanelKeyResult Resolve(Key key, ModifierKeys modifiers, ClipboardPanelFocus focus,
+        bool searchHasText, bool globalSlotsEnabled = false)
     {
+        var passive = focus == ClipboardPanelFocus.Passive;
         if (key == Key.Escape && modifiers == ModifierKeys.None)
-            return searchHasText && focus != ClipboardPanelFocus.Other ? ClipboardPanelAction.ClearSearch : ClipboardPanelAction.Close;
+            return searchHasText && !passive && focus != ClipboardPanelFocus.Other ? ClipboardPanelAction.ClearSearch : ClipboardPanelAction.Close;
         if (key == Key.F && modifiers == ModifierKeys.Control)
+            return ClipboardPanelAction.FocusSearch;
+        if (passive && modifiers == ModifierKeys.None && key is Key.Oem2 or Key.Divide)
             return ClipboardPanelAction.FocusSearch;
 
         // The preview and note editor keep their native text editing and keyboard behavior.
         if (focus == ClipboardPanelFocus.Other)
             return ClipboardPanelAction.None;
 
+        var navigatingList = focus == ClipboardPanelFocus.List || passive;
         if (modifiers == ModifierKeys.None)
         {
             switch (key)
@@ -57,9 +65,11 @@ internal static class ClipboardPanelKeys
                 case Key.Up: return ClipboardPanelAction.MoveUp;
                 case Key.Down: return ClipboardPanelAction.MoveDown;
                 case Key.Enter: return ClipboardPanelAction.PasteSelected;
-                case Key.Home when focus == ClipboardPanelFocus.List: return ClipboardPanelAction.MoveTop;
-                case Key.End when focus == ClipboardPanelFocus.List: return ClipboardPanelAction.MoveBottom;
-                case Key.Delete when focus == ClipboardPanelFocus.List: return ClipboardPanelAction.DeleteSelected;
+                case Key.Home when navigatingList: return ClipboardPanelAction.MoveTop;
+                case Key.End when navigatingList: return ClipboardPanelAction.MoveBottom;
+                case Key.PageUp when passive: return ClipboardPanelAction.MovePageUp;
+                case Key.PageDown when passive: return ClipboardPanelAction.MovePageDown;
+                case Key.Delete when navigatingList: return ClipboardPanelAction.DeleteSelected;
             }
         }
         if (modifiers == ModifierKeys.Control)
@@ -68,7 +78,7 @@ internal static class ClipboardPanelKeys
             {
                 case Key.Enter: return ClipboardPanelAction.PasteSelectedPlainText;
                 case Key.A when focus == ClipboardPanelFocus.List: return ClipboardPanelAction.SelectAll;
-                case Key.P when focus == ClipboardPanelFocus.List: return ClipboardPanelAction.TogglePinSelected;
+                case Key.P when navigatingList: return ClipboardPanelAction.TogglePinSelected;
             }
         }
         if (modifiers == ModifierKeys.Shift && focus == ClipboardPanelFocus.List)
@@ -83,7 +93,10 @@ internal static class ClipboardPanelKeys
             >= Key.NumPad1 and <= Key.NumPad9 => key - Key.NumPad1 + 1,
             _ => 0,
         };
-        return slot > 0 && (modifiers == ModifierKeys.Control || (modifiers == ModifierKeys.None && focus == ClipboardPanelFocus.List))
+        var globalSlot = passive && globalSlotsEnabled && modifiers == (ModifierKeys.Control | ModifierKeys.Windows)
+            && key is >= Key.D1 and <= Key.D9;
+        return slot > 0 && (modifiers == ModifierKeys.Control || globalSlot ||
+            (modifiers == ModifierKeys.None && focus == ClipboardPanelFocus.List))
             ? new ClipboardPanelKeyResult(ClipboardPanelAction.PasteByIndex, slot)
             : ClipboardPanelAction.None;
     }

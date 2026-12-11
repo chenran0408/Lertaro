@@ -31,6 +31,7 @@ public sealed class ClipboardSettingsTests
     public void Getters_NothingConfigured_ReturnSpecDefaults()
     {
         Assert.IsTrue(ClipboardSettings.Enabled);
+        Assert.IsFalse(ClipboardSettings.TakeFocusOnOpen);
         Assert.AreEqual("cb", ClipboardSettings.TriggerKeyword);
         Assert.AreEqual(200, ClipboardSettings.MaxEntries);
         Assert.AreEqual(200000, ClipboardSettings.MaxTextLength);
@@ -42,12 +43,14 @@ public sealed class ClipboardSettingsTests
     public void Getters_ConfiguredValues_AreReturnedLive()
     {
         _settings["Enabled"] = false;
+        _settings["TakeFocusOnOpen"] = true;
         _settings["TriggerKeyword"] = "  clip ";
         _settings["MaxEntries"] = 250;
         _settings["MaxTextLength"] = 12345;
         _settings["ExcludedProcesses"] = "keepass";
 
         Assert.IsFalse(ClipboardSettings.Enabled);
+        Assert.IsTrue(ClipboardSettings.TakeFocusOnOpen);
         Assert.AreEqual("clip", ClipboardSettings.TriggerKeyword);
         Assert.AreEqual(250, ClipboardSettings.MaxEntries);
         Assert.AreEqual(12345, ClipboardSettings.MaxTextLength);
@@ -105,9 +108,11 @@ public sealed class ClipboardSettingsTests
     {
         var fields = ClipboardSettings.CreateSchema().Fields;
 
-        Assert.HasCount(9, fields);
+        Assert.HasCount(10, fields);
         Assert.AreEqual(ConfigFieldType.Boolean, Field(fields, "Enabled").FieldType);
         Assert.AreEqual(true, Field(fields, "Enabled").DefaultValue);
+        Assert.AreEqual(ConfigFieldType.Boolean, Field(fields, "TakeFocusOnOpen").FieldType);
+        Assert.AreEqual(false, Field(fields, "TakeFocusOnOpen").DefaultValue);
         Assert.AreEqual(ConfigFieldType.Text, Field(fields, "TriggerKeyword").FieldType);
         Assert.AreEqual("cb", Field(fields, "TriggerKeyword").DefaultValue);
         Assert.AreEqual(ConfigFieldType.Integer, Field(fields, "MaxEntries").FieldType);

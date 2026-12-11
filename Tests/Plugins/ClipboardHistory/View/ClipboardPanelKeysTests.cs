@@ -7,6 +7,58 @@ namespace Lertaro.Plugins.ClipboardHistory.Tests.View;
 public sealed class ClipboardPanelKeysTests
 {
     [TestMethod]
+    [DataRow(Key.Up, ModifierKeys.None, (int)ClipboardPanelAction.MoveUp)]
+    [DataRow(Key.Down, ModifierKeys.None, (int)ClipboardPanelAction.MoveDown)]
+    [DataRow(Key.Home, ModifierKeys.None, (int)ClipboardPanelAction.MoveTop)]
+    [DataRow(Key.End, ModifierKeys.None, (int)ClipboardPanelAction.MoveBottom)]
+    [DataRow(Key.PageUp, ModifierKeys.None, (int)ClipboardPanelAction.MovePageUp)]
+    [DataRow(Key.PageDown, ModifierKeys.None, (int)ClipboardPanelAction.MovePageDown)]
+    [DataRow(Key.Enter, ModifierKeys.None, (int)ClipboardPanelAction.PasteSelected)]
+    [DataRow(Key.Enter, ModifierKeys.Control, (int)ClipboardPanelAction.PasteSelectedPlainText)]
+    [DataRow(Key.Escape, ModifierKeys.None, (int)ClipboardPanelAction.Close)]
+    [DataRow(Key.Delete, ModifierKeys.None, (int)ClipboardPanelAction.DeleteSelected)]
+    [DataRow(Key.P, ModifierKeys.Control, (int)ClipboardPanelAction.TogglePinSelected)]
+    [DataRow(Key.F, ModifierKeys.Control, (int)ClipboardPanelAction.FocusSearch)]
+    [DataRow(Key.Oem2, ModifierKeys.None, (int)ClipboardPanelAction.FocusSearch)]
+    [DataRow(Key.Divide, ModifierKeys.None, (int)ClipboardPanelAction.FocusSearch)]
+    public void PassiveKeysRouteExpectedActions(Key key, ModifierKeys modifiers, int action) =>
+        Assert.AreEqual((ClipboardPanelAction)action, ClipboardPanelKeys.Resolve(key, modifiers, ClipboardPanelFocus.Passive, false).Action);
+
+    [TestMethod]
+    [DataRow(Key.A, ModifierKeys.None)]
+    [DataRow(Key.F, ModifierKeys.None)]
+    [DataRow(Key.P, ModifierKeys.None)]
+    [DataRow(Key.D1, ModifierKeys.None)]
+    [DataRow(Key.Space, ModifierKeys.None)]
+    [DataRow(Key.Back, ModifierKeys.None)]
+    [DataRow(Key.Tab, ModifierKeys.None)]
+    [DataRow(Key.C, ModifierKeys.Control)]
+    [DataRow(Key.V, ModifierKeys.Control)]
+    [DataRow(Key.X, ModifierKeys.Control)]
+    [DataRow(Key.A, ModifierKeys.Control)]
+    [DataRow(Key.Up, ModifierKeys.Shift)]
+    [DataRow(Key.Oem2, ModifierKeys.Shift)]
+    public void PassiveKeysPassUnboundInputThrough(Key key, ModifierKeys modifiers) =>
+        Assert.AreEqual(ClipboardPanelAction.None, ClipboardPanelKeys.Resolve(key, modifiers, ClipboardPanelFocus.Passive, false).Action);
+
+    [TestMethod]
+    public void PassiveSlotKeysRouteAllNineSlotsAndHonorTheGlobalSetting()
+    {
+        var globalModifiers = ModifierKeys.Control | ModifierKeys.Windows;
+        for (var index = 1; index <= 9; index++)
+        {
+            var digit = Key.D0 + index;
+            var numpad = Key.NumPad0 + index;
+            var expected = new ClipboardPanelKeyResult(ClipboardPanelAction.PasteByIndex, index);
+            Assert.AreEqual(expected, ClipboardPanelKeys.Resolve(digit, ModifierKeys.Control, ClipboardPanelFocus.Passive, false));
+            Assert.AreEqual(expected, ClipboardPanelKeys.Resolve(numpad, ModifierKeys.Control, ClipboardPanelFocus.Passive, false));
+            Assert.AreEqual(expected, ClipboardPanelKeys.Resolve(digit, globalModifiers, ClipboardPanelFocus.Passive, false, true));
+            Assert.AreEqual(ClipboardPanelAction.None,
+                ClipboardPanelKeys.Resolve(digit, globalModifiers, ClipboardPanelFocus.Passive, false, false).Action);
+        }
+    }
+
+    [TestMethod]
     public void Enter_Pastes_AndCtrlEnterPastesAsPlainText()
     {
         Assert.AreEqual(ClipboardPanelAction.PasteSelected,

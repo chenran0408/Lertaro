@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Lertaro.PluginSdk.Abstractions;
 using Lertaro.PluginSdk.Abstractions.Plugins;
 using Lertaro.PluginSdk.Services;
@@ -13,8 +14,8 @@ public sealed class ClipboardTabProvider : IQuickPanelTabProvider
     /// fallback, which happens when there is no UI thread to host the window.</summary>
     public static bool TryOpenPanel() => View.ClipboardPanelView.TryShow();
 
-    public static void RefreshShortcuts(string panelHotkey, bool globalSlotsEnabled) =>
-        View.ClipboardPanelView.RefreshGlobalShortcuts(panelHotkey, globalSlotsEnabled);
+    public static void RefreshShortcuts(string panelHotkey, bool globalSlotsEnabled, int wakeVirtualKey, ModifierKeys wakeModifiers) =>
+        View.ClipboardPanelView.RefreshGlobalShortcuts(panelHotkey, globalSlotsEnabled, wakeVirtualKey, wakeModifiers);
 
     /// <summary>Host-called global quick paste (Ctrl+Win+N): pastes the Nth entry of the panel's
     /// canonical order straight into the active window. Resolved by name; returns whether a paste
