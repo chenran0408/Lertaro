@@ -8,33 +8,38 @@ namespace Lertaro.App.ViewModels.Search;
 // fix), and preserves the current selection when it survives the update.
 internal static class SearchResultsReconciler
 {
-    public static void Replace(
+    public static bool Replace(
         ObservableRangeCollection<AppSearchResult> results,
         IEnumerable<AppSearchResult> newResults,
         AppSearchResult? currentSelection,
-        Action<AppSearchResult?> setSelection)
+        Action<AppSearchResult?> setSelection,
+        bool automaticSelection = false)
     {
         var list = newResults as List<AppSearchResult> ?? new List<AppSearchResult>(newResults);
+        // Keep existing file rows and their containers when a late application is prepended.
+        if (results.Count > 0 && list.Count > 1 && list[0].IsApplication && ItemsEqual(results[0], list[1])
+            && !results.Any(row => ItemsEqual(row, list[0])))
+            results.Insert(0, list[0]);
         results.ReconcileTo(list, ItemsEqual);
         SyncMutableDisplayState(results, list);
 
-        // Only re-select when the current one is gone or no longer selectable, so streaming updates
-        // don't yank the highlight back to the top.
-        if (currentSelection != null && results.Contains(currentSelection)
-            && !currentSelection.IsEmptyResult && !currentSelection.IsSearchSectionHeader)
-            return;
-
-        AppSearchResult? firstSelectable = null;
-        foreach (var result in results)
+        var firstSelectable = results.FirstOrDefault(row => !row.IsEmptyResult && !row.IsSearchSectionHeader);
+        // Follow a newly promoted application if the previous row was selected by default.
+        // A user-selected row can move to a different instance during positional reconciliation.
+        if (currentSelection != null && !currentSelection.IsEmptyResult && !currentSelection.IsSearchSectionHeader
+            && !(automaticSelection && firstSelectable?.IsApplication == true && !ItemsEqual(currentSelection, firstSelectable)))
         {
-            if (!result.IsEmptyResult && !result.IsSearchSectionHeader)
+            var retained = results.FirstOrDefault(row => ItemsEqual(row, currentSelection));
+            if (retained != null)
             {
-                firstSelectable = result;
-                break;
+                if (!ReferenceEquals(retained, currentSelection))
+                    setSelection(retained);
+                return automaticSelection;
             }
         }
 
         setSelection(firstSelectable);
+        return true;
     }
 
     // Internal (not private) so SearchViewModel.RenderFinal can reconcile FilteredResults with this

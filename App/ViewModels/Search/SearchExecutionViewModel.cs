@@ -19,6 +19,7 @@ public class SearchExecutionViewModel : ViewModelBase, IDisposable
     private bool _isSearching;
     private bool _isResultsListEnabled = true;
     private AppSearchResult? _selectedResult;
+    private AppSearchResult? _automaticSelection;
 
     // UI Panel Visibilities
     private Visibility _resultsPanelVisibility = Visibility.Collapsed;
@@ -72,7 +73,12 @@ public class SearchExecutionViewModel : ViewModelBase, IDisposable
     public AppSearchResult? SelectedResult
     {
         get => _selectedResult;
-        set => SetProperty(ref _selectedResult, value);
+        set
+        {
+            if (!ReferenceEquals(value, _selectedResult))
+                _automaticSelection = null;
+            SetProperty(ref _selectedResult, value);
+        }
     }
 
     public string? SearchScope
@@ -287,8 +293,12 @@ public class SearchExecutionViewModel : ViewModelBase, IDisposable
 
     public void PerformSearch(string query) => _dispatcher.PerformSearch(query);
 
-    private void ReplaceResults(IEnumerable<AppSearchResult> results) =>
-        SearchResultsReconciler.Replace(Results, results, SelectedResult, v => SelectedResult = v);
+    private void ReplaceResults(IEnumerable<AppSearchResult> results)
+    {
+        var automatic = SearchResultsReconciler.Replace(Results, results, SelectedResult, row => SelectedResult = row,
+            ReferenceEquals(SelectedResult, _automaticSelection));
+        _automaticSelection = automatic ? SelectedResult : null;
+    }
 
     public void CancelPendingSearch() => _engine.CancelPendingSearch();
 

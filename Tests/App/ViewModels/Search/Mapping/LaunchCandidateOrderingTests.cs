@@ -1,5 +1,8 @@
 ﻿using Lertaro.App.ViewModels.Search.Mapping;
 using Lertaro.Core.SearchIndex;
+using Lertaro.App.Helpers;
+using Lertaro.App.ViewModels.Search;
+using System.Collections.Specialized;
 
 namespace Lertaro.App.Tests.ViewModels.Search.Mapping;
 
@@ -10,6 +13,76 @@ public sealed class LaunchCandidateOrderingTests
         bool history = false, bool application = false, bool directory = false) => new(
             new AppSearchResult { Name = name, FullPath = path, IsDir = directory, ResultKind = application ? "Application" : "File" },
             history, history ? 0 : int.MaxValue, int.MaxValue, new MatchRank(0, 0, weight), path);
+
+    [TestMethod]
+    [DataRow("wechat", "WeChat", null)]
+    [DataRow("微信", "微信", null)]
+    [DataRow("chrom", "Google Chrome", null)]
+    [DataRow("lash", "Clash Verge", null)]
+    [DataRow("vscode", "Visual Studio Code", "vscode")]
+    [DataRow("wx", "微信", "wx")]
+    [DataRow("weix", "微信", "weixin")]
+    public void StrongApplicationMatchesBeatSameStemFiles(string query, string title, string? alias)
+    {
+        var fuzzy = FuzzyQuery.Parse(query);
+        var application = Candidate(title, @"shell:AppsFolder\app", application: true) with
+        {
+            Match = fuzzy.BestMatch(title, alias == null ? [] : [alias]),
+            IsExactAliasMatch = query == alias,
+            TypeRank = 1
+        };
+        var noise = new[] { ".json", ".log", ".png", ".txt", ".dll" }.Select(extension =>
+        {
+            var name = query + extension;
+            return Candidate(name, @"C:\Users\User\AppData\Local\Cache\" + name, history: true)
+                with { Match = fuzzy.Rank(name), TypeRank = 0 };
+        });
+
+        Assert.AreSame(application.Result, Order(query, [.. noise, application])[0].Result);
+    }
+
+    [TestMethod]
+    [DataRow("chrome.json", "chrome.json")]
+    [DataRow("wechat.log", "wechat.log")]
+    [DataRow(".log", "wechat.log")]
+    [DataRow(@"C:\Cache\chrome.json", "chrome.json")]
+    [DataRow("Cache/chrome.json", "chrome.json")]
+    public void ExplicitFileIntentKeepsTheRequestedFileFirst(string query, string fileName)
+    {
+        var file = Candidate(fileName, @"C:\Cache\" + fileName, .2);
+        var app = Candidate(query, @"shell:AppsFolder\app", 1, history: true, application: true)
+            with { IsExactAliasMatch = true };
+        Assert.AreSame(file.Result, Order(query, app, file)[0].Result);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void LateApplicationRisesAboveAnEarlierFileWithoutResettingResults(bool automaticSelection)
+    {
+        const string query = "chrom";
+        var fuzzy = FuzzyQuery.Parse(query);
+        var file = Candidate("chrom.json", @"C:\Cache\chrom.json") with { Match = fuzzy.Rank("chrom.json") };
+        var app = Candidate("Google Chrome", @"C:\Apps\chrome.exe", application: true)
+            with { Match = fuzzy.Rank("Google Chrome") };
+        var rows = new ObservableRangeCollection<AppSearchResult>();
+        AppSearchResult? selected = null;
+        var selectedByDefault = SearchResultsReconciler.Replace(rows, Order(query, file).Select(c => c.Result),
+            selected, row => selected = row);
+        Assert.IsTrue(selectedByDefault);
+        Assert.AreSame(file.Result, selected);
+        rows.CollectionChanged += (_, e) => Assert.AreNotEqual(NotifyCollectionChangedAction.Reset, e.Action);
+
+        var refreshedFile = Candidate(file.Result.Name, file.Result.FullPath) with { Match = file.Match };
+        var ranked = Order(query, refreshedFile, app);
+        var followsTop = SearchResultsReconciler.Replace(rows, ranked.Select(c => c.Result), selected,
+            row => selected = row, automaticSelection);
+
+        Assert.AreSame(app.Result, rows[0]);
+        Assert.AreSame(file.Result, rows[1]);
+        Assert.AreSame(automaticSelection ? app.Result : file.Result, selected);
+        Assert.AreEqual(automaticSelection, followsTop);
+    }
 
     // Replay the same corpus for each typed query and pin both launch identity and extension intent.
     [TestMethod]
@@ -71,7 +144,7 @@ public sealed class LaunchCandidateOrderingTests
     {
         var file = Candidate("Notes", @"C:\Work\Notes.txt", .85) with { TypeRank = 1 };
         var application = Candidate("Notes Tool", @"C:\Apps\NotesTool.exe", .4, application: true)
-            with { TypeRank = 0 };
+            with { TypeRank = 0, Match = new MatchRank(0, 0, .4, MatchRank.ShapeScattered) };
         Assert.AreSame(file.Result, Order("note", application, file)[0].Result);
     }
 
@@ -127,9 +200,10 @@ public sealed class LaunchCandidateOrderingTests
     }
 
     [TestMethod]
-    public void PartialAliasDoesNotOverrideAnExactFileName()
+    public void ScatteredAliasDoesNotOverrideAnExactFileName()
     {
-        var application = Candidate("微信工具", @"C:\Apps\WeixinTools.exe", .7, application: true);
+        var application = Candidate("微信工具", @"C:\Apps\WeixinTools.exe", .7, application: true)
+            with { Match = new MatchRank(MatchRank.TierInitials, 0, .7, MatchRank.ShapeScattered) };
         var file = Candidate("wx", @"C:\Work\wx.txt", .7);
         Assert.AreSame(file.Result, Order("wx", application, file)[0].Result);
     }
@@ -194,7 +268,8 @@ public sealed class LaunchCandidateOrderingTests
     public void MuchBetterMatchBeatsApplicationPreferenceAndHistory()
     {
         var file = Candidate("Notes", @"C:\Work\Notes.txt", .85);
-        var app = Candidate("Notes Tool", @"C:\Apps\NotesTool.exe", .4, history: true, application: true);
+        var app = Candidate("Notes Tool", @"C:\Apps\NotesTool.exe", .4, history: true, application: true)
+            with { Match = new MatchRank(0, 0, .4, MatchRank.ShapeScattered) };
         Assert.AreSame(file.Result, Order("note", app, file)[0].Result);
     }
 

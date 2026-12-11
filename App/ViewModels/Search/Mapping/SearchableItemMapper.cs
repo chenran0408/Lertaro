@@ -106,11 +106,17 @@ public static class SearchableItemMapper
     internal readonly record struct CatalogMatch(SearchableItemCache.CacheEntry Entry, MatchRank Match,
         ISearchableItemProvider Provider, bool ExactAlias);
 
-    internal static IEnumerable<CatalogMatch> SelectDisplayCandidates(IEnumerable<CatalogMatch> matched, string query) =>
-        matched.OrderByDescending(m => query.Equals(m.Entry.Item.Title, StringComparison.OrdinalIgnoreCase))
+    internal static IEnumerable<CatalogMatch> SelectDisplayCandidates(IEnumerable<CatalogMatch> matched, string query)
+    {
+        var preferApplications = QueryFilterSupport.ActiveFilters == null && !query.Contains('\\') && !query.Contains('/')
+            && !System.IO.Path.HasExtension(query);
+        return matched.OrderByDescending(m => query.Equals(m.Entry.Item.Title, StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(m => m.ExactAlias)
+            .ThenByDescending(m => preferApplications && m.Entry.Item.ResultKind == "Application"
+                && LaunchCandidateOrdering.IsStrongMatch(m.Match, m.ExactAlias))
             .ThenBy(m => m.Match.Shape).ThenBy(m => m.Match.Start).ThenByDescending(m => m.Match.Weight)
             .Take(50);
+    }
 
     internal static MatchRank MatchCatalogEntry(FuzzyQuery query, string[] queryWords, SearchableItemCache.CacheEntry entry)
     {

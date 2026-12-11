@@ -279,7 +279,7 @@ public static class SearchResultMapper
         if (QueryFilterSupport.ActiveFilters is { } activeFilters)
             candidates.RemoveAll(c => !activeFilters.Matches(c.Result));
 
-        var ranked = preferLaunches && !string.IsNullOrWhiteSpace(query) && LaunchCandidateOrdering.Applies(isInlineWindow, scope, fileFilterScope != null, folderScope, triggeredTypeId) && !System.IO.Path.IsPathFullyQualified(query)
+        var ranked = preferLaunches && !string.IsNullOrWhiteSpace(query) && LaunchCandidateOrdering.Applies(isInlineWindow, scope, fileFilterScope != null || QueryFilterSupport.ActiveFilters != null, folderScope, triggeredTypeId)
             ? LaunchCandidateOrdering.Order(candidates, query, LaunchShortcutCache.Read, SearchHistoryStore.GetFrequencies()).Select(candidate => candidate.Result).ToList()
             : RankAndDedupe(candidates);
         // Capped here (not deferred to the caller) because this display cap has to respect whatever

@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 
 namespace Lertaro.App.ViewModels.Search.Mapping;
 
-// Global launch search only. Exact names and match-quality bands beat usage history; application
-// entry points break close matches. Folder-scoped and inline searches retain their existing ladder.
+// Global launch search only. Strong app matches get their own tier, with match quality and usage
+// deciding the order within it. Folder-scoped and inline searches keep their existing ladder.
 internal static class LaunchCandidateOrdering
 {
     internal static bool Applies(bool inline, string? scope, bool filtered, bool foldersOnly, string? triggeredType)
@@ -15,16 +15,22 @@ internal static class LaunchCandidateOrdering
         string query, Func<string, LaunchShortcut?> readShortcut, IReadOnlyDictionary<string, int>? usageCounts = null)
     {
         var queryName = query.Trim();
-        var explicitExtension = !string.IsNullOrEmpty(Path.GetExtension(queryName))
+        var explicitPath = queryName.Contains('\\') || queryName.Contains('/');
+        var explicitExtension = !explicitPath && !string.IsNullOrEmpty(Path.GetExtension(queryName))
             && (!candidates.Any(candidate => candidate.IsExactAliasMatch)
                 || candidates.Any(candidate => !candidate.Result.IsApplication && !candidate.Result.IsDir
-                    && queryName.Equals(Path.GetFileName(candidate.Result.FullPath), StringComparison.OrdinalIgnoreCase)));
+                    && MatchesFileName(candidate.Result.FullPath, queryName)));
+        var fileIntent = explicitPath || explicitExtension;
+        bool IsExact(SearchResultMapper.RankedCandidate candidate) => explicitPath
+            ? MatchesPath(candidate.NormalizedPath, queryName)
+            : explicitExtension ? MatchesFileName(candidate.Result.FullPath, queryName)
+            : ExactMatch(candidate, queryName);
         var entries = candidates.Select(candidate =>
         {
             var result = candidate.Result;
-            var link = !explicitExtension && !result.IsDir && Path.GetExtension(result.FullPath).Equals(".lnk", StringComparison.OrdinalIgnoreCase)
+            var link = !fileIntent && !result.IsDir && Path.GetExtension(result.FullPath).Equals(".lnk", StringComparison.OrdinalIgnoreCase)
                 ? readShortcut(result.FullPath) : null;
-            var identity = explicitExtension ? null : LaunchIdentity(result, link);
+            var identity = fileIntent ? null : LaunchIdentity(result, link);
             var opens = usageCounts?.GetValueOrDefault(candidate.NormalizedPath) ?? 0;
             return (Candidate: candidate, Link: link, Identity: identity, Opens: opens);
         }).ToList();
@@ -34,7 +40,7 @@ internal static class LaunchCandidateOrdering
             .GroupBy(entry => entry.Identity!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => (
                 Score: group.Select(entry => entry.Candidate)
-                    .OrderByDescending(candidate => ExactMatch(candidate, query, explicitExtension))
+                    .OrderByDescending(IsExact)
                     .ThenByDescending(candidate => ExactName(candidate.Result, queryName))
                     .ThenBy(candidate => candidate.Match.Shape).ThenBy(candidate => candidate.Match.Start)
                     .ThenByDescending(candidate => candidate.Match.Weight).ThenBy(candidate => candidate.Match.Tier).First(),
@@ -65,30 +71,30 @@ internal static class LaunchCandidateOrdering
             return (entry.Candidate, entry.Link, entry.Identity, Score: signal.Item1, Opens: signal.Item2,
                 Curated: signal.Item3, Priority: signal.Item4, HasShortcut: signal.Item5,
                 KindRank: LaunchRank(entry.Candidate.Result, entry.Link),
-                Exact: ExactMatch(signal.Item1, query, explicitExtension));
+                Exact: IsExact(signal.Item1));
         });
         var paths = new HashSet<string>(StringComparer.Ordinal);
         var launches = new HashSet<string>(StringComparer.Ordinal);
         var results = new List<SearchResultMapper.RankedCandidate>();
         foreach (var entry in rankedEntries
-            .OrderByDescending(entry => entry.Exact)
-            // Equal exact names are a launch request: Steam.exe/Steam.lnk must beat a Steam folder,
-            // even though the extension lowers coverage and the default type order prefers files.
-            .ThenBy(entry => entry.Exact && LaunchRank(entry.Candidate.Result, entry.Link, exact: true) >= 2)
+            .OrderByDescending(entry => !fileIntent && (entry.Exact && entry.KindRank != 2
+                || entry.KindRank < 2 && IsStrongMatch(entry.Score.Match, entry.Score.IsExactAliasMatch)))
+            .ThenByDescending(entry => entry.Exact)
+            .ThenBy(entry => fileIntent && entry.Exact && entry.Candidate.Result.IsApplication)
             // A match against the complete name is equally strong with or without ".exe" or ".lnk".
             .ThenBy(entry => entry.Exact ? default : entry.Score.Match.Shape)
             .ThenBy(entry => entry.Exact ? 0 : entry.Score.Match.Start)
             // Coverage weights are 0..1. A tenth-wide band allows usage/launch preferences to settle
             // near matches without letting an unrelated old result outrank a much stronger match.
             .ThenByDescending(entry => entry.Exact ? 0 : Math.Floor(entry.Score.Match.Weight * 10))
-            .ThenBy(entry => !entry.Exact && entry.KindRank == 3)
+            .ThenBy(entry => !fileIntent && !entry.Exact && entry.KindRank == 3)
             .ThenByDescending(entry => entry.Curated)
             .ThenByDescending(entry => entry.Opens)
             .ThenBy(entry => entry.Priority)
-            .ThenBy(entry => entry.KindRank)
+            .ThenBy(entry => fileIntent ? 0 : entry.KindRank)
             // Preserve the catalog's app title/icon/callback when the index returns that same shortcut.
             // The files-first setting otherwise replaces "QQ" with the raw "QQ.lnk" file row.
-            .ThenByDescending(entry => entry.Candidate.Result.IsApplication && entry.KindRank == 0)
+            .ThenByDescending(entry => !fileIntent && entry.Candidate.Result.IsApplication && entry.KindRank == 0)
             .ThenByDescending(entry => entry.Exact && ExactName(entry.Score.Result, queryName))
             .ThenBy(entry => entry.Candidate.TypeRank)
             .ThenBy(entry => entry.Candidate.RecencyBand)
@@ -128,11 +134,24 @@ internal static class LaunchCandidateOrdering
 
     // A full pinyin/initials alias is as exact as the display name. Requiring full coverage avoids
     // promoting a weak fuzzy hit; an explicit extension still means the user requested that file.
-    private static bool ExactMatch(SearchResultMapper.RankedCandidate candidate, string query, bool explicitExtension)
-        => explicitExtension
-            ? query.Trim().Equals(Path.GetFileName(candidate.Result.FullPath), StringComparison.OrdinalIgnoreCase)
-            : ExactName(candidate.Result, query) || candidate.IsExactAliasMatch
-                || (candidate.Match.IsMatch && candidate.Match.Start == 0 && candidate.Match.Weight >= 1);
+    internal static bool IsStrongMatch(MatchRank match, bool exactAlias) =>
+        exactAlias || (match.IsMatch && match.Shape <= MatchRank.ShapeInsideWord);
+
+    private static bool ExactMatch(SearchResultMapper.RankedCandidate candidate, string query) =>
+        ExactName(candidate.Result, query) || candidate.IsExactAliasMatch
+            || (candidate.Match.IsMatch && candidate.Match.Start == 0 && candidate.Match.Weight >= 1);
+
+    private static bool MatchesFileName(string path, string query) =>
+        query.Equals(Path.GetFileName(path), StringComparison.OrdinalIgnoreCase)
+        || (query.StartsWith('.') && query.Equals(Path.GetExtension(path), StringComparison.OrdinalIgnoreCase));
+
+    private static bool MatchesPath(string path, string query)
+    {
+        var target = query.Replace('/', '\\').TrimEnd('\\');
+        path = path.Replace('/', '\\').TrimEnd('\\');
+        return path.Equals(target, StringComparison.OrdinalIgnoreCase)
+            || path.EndsWith("\\" + target, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string? LaunchIdentity(AppSearchResult result, LaunchShortcut? link)
         => result.IsDir ? null
@@ -147,11 +166,11 @@ internal static class LaunchCandidateOrdering
                 && query.Equals(Path.GetFileNameWithoutExtension(result.FullPath), StringComparison.OrdinalIgnoreCase));
     }
 
-    internal static int LaunchRank(AppSearchResult result, LaunchShortcut? link, bool exact = false)
+    internal static int LaunchRank(AppSearchResult result, LaunchShortcut? link)
     {
         if (result.IsDir) return 2;
         var target = link?.Target ?? result.FullPath;
-        if (IsExecutable(target)) return !exact && IsSupportExecutable(target) ? 3 : link.HasValue || result.IsApplication ? 0 : 1;
+        if (IsExecutable(target)) return IsSupportExecutable(target) ? 3 : link.HasValue || result.IsApplication ? 0 : 1;
         // A successfully read folder/document link stays an ordinary file even if a provider labeled it Application.
         return link.HasValue || Path.GetExtension(result.FullPath).Equals(".lnk", StringComparison.OrdinalIgnoreCase) ? 2 : result.IsApplication ? 0 : 2;
     }
