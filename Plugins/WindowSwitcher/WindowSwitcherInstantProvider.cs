@@ -66,19 +66,9 @@ public class WindowSwitcherInstantProvider : IInstantResultProvider
         if (!TriggerWord.TryMatch(query, keyword, out var searchTerm))
             yield break;
 
-        List<WindowEnumerator.SwitchableWindow> windows;
-        try
-        {
-            windows = WindowEnumerator.GetSwitchableWindows();
-        }
-        catch
-        {
-            yield break;
-        }
-
         var matches = new List<(WindowEnumerator.SwitchableWindow Window, string ProcessName, string Path, int Tier)>();
 
-        foreach (var window in windows)
+        foreach (var window in WindowEnumerator.GetSwitchableWindows())
         {
             string processName;
             string path;
@@ -86,6 +76,8 @@ public class WindowSwitcherInstantProvider : IInstantResultProvider
             {
                 using var proc = Process.GetProcessById(window.ProcessId);
                 processName = proc.ProcessName;
+                if (processName.Equals("TextInputHost", StringComparison.OrdinalIgnoreCase))
+                    continue;
                 path = GetProcessPath(proc);
             }
             catch

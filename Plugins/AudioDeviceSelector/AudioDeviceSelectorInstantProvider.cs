@@ -40,7 +40,6 @@ public sealed class AudioDeviceSelectorInstantProvider : IInstantResultProvider
                 new InstantResultItem
                 {
                     Title = TranslationService.Get("AudioDeviceSelector_EnumerationFailed"),
-                    Description = ex.Message,
                     IconData = SpeakerIcon,
                     IconColor = "AccentRed",
                     ActionType = "None"
@@ -124,11 +123,9 @@ public sealed class AudioDeviceSelectorInstantProvider : IInstantResultProvider
         catch (Exception ex)
         {
             Logger.Log($"[AudioDeviceSelector] Failed to change audio device: {ex.Message}", LogLevel.Error);
-            PluginMessageBoxService.Show(
-                TranslationService.Get("AudioDeviceSelector_ChangeFailed"),
+            PluginNotificationService.Show(
                 TranslationService.Get("AudioDeviceSelector_PluginName"),
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Error);
+                TranslationService.Get("AudioDeviceSelector_ChangeFailed"));
             return false;
         }
     }

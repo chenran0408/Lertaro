@@ -64,13 +64,23 @@ public class BrowserDataInstantProvider : IInstantResultProvider
             CollectMatches(entries, profile, q, matches);
         }
 
-        var limit = q.Length == 0 ? MaxAllResults : MaxResults;
-        return matches
-            .OrderBy(m => m.Tier)
-            .ThenByDescending(m => m.Entry.SortKey)
-            .Take(limit)
+        return RankMatches(matches, parsed.Scope, q.Length == 0 ? MaxAllResults : MaxResults)
             .Select(m => ToInstantResult(m.Entry, m.Profile, m.Description))
             .ToList();
+    }
+
+    internal static IEnumerable<(BrowserEntry Entry, ProfileEntries Profile, string Description, int Tier)> RankMatches(
+        List<(BrowserEntry Entry, ProfileEntries Profile, string Description, int Tier)> matches,
+        BrowserDataSearchScope scope,
+        int limit)
+    {
+        return matches
+            .OrderBy(m => m.Tier)
+            .ThenByDescending(m => scope == BrowserDataSearchScope.History
+                ? m.Entry.VisitTime?.UtcTicks ?? 0
+                : m.Entry.SortKey)
+            .DistinctBy(m => m.Entry.Url, StringComparer.Ordinal)
+            .Take(limit);
     }
 
     public bool[]? GetHighlightMask(string text, string query)
@@ -88,10 +98,7 @@ public class BrowserDataInstantProvider : IInstantResultProvider
         return FuzzyMatchService.GetHighlightMask(text, parsed.SearchTerm) ?? new bool[text.Length];
     }
 
-    // Matches Line 1 (Title) and Line 2 (Description: Time + Source Profile + URL) simultaneously.
-    // Tier 0 is exact Title literal match. Tier 1 is Title fuzzy/pinyin match. Tier 2 is full-item match
-    // across both lines combined, supporting multi-word queries (e.g. "2026 09", "Chrome proxies") as well
-    // as fuzzy/pinyin matching against any part of the record.
+    // Literal title and URL matches outrank fuzzy title and cross-line matches.
     internal static void CollectMatches(
         List<BrowserEntry> entries,
         ProfileEntries profile,
@@ -117,16 +124,20 @@ public class BrowserDataInstantProvider : IInstantResultProvider
                 continue;
             }
 
-            if (FuzzyMatchService.IsMatch(query, entry.Title))
+            if (entry.Url.Contains(query, StringComparison.OrdinalIgnoreCase))
             {
                 matches.Add((entry, profile, description, 1));
                 continue;
             }
 
-            if (fullText.Contains(query, StringComparison.OrdinalIgnoreCase) || FuzzyMatchService.IsMatch(query, fullText))
+            if (FuzzyMatchService.IsMatch(query, entry.Title))
             {
                 matches.Add((entry, profile, description, 2));
+                continue;
             }
+
+            if (fullText.Contains(query, StringComparison.OrdinalIgnoreCase) || FuzzyMatchService.IsMatch(query, fullText))
+                matches.Add((entry, profile, description, 3));
         }
     }
 

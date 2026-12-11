@@ -23,9 +23,15 @@ public sealed class TranslationInstantProvider : IInstantResultProvider
     // got re-fetched on the next keystroke accumulated one stale queue entry per retry forever.
     private static readonly LinkedList<string> CacheInsertionOrder = new();
     private static readonly Dictionary<string, LinkedListNode<string>> CacheInsertionNodes = new(StringComparer.Ordinal);
-    private static readonly HashSet<string> PendingRequests = new(StringComparer.Ordinal);
     private static string? _cachedTrigger;
-    private static string? _latestRequestKey;
+    private readonly Func<string, string, CancellationToken, Task<TranslationResponse>> _translate;
+    private CancellationTokenSource? _pendingRequest;
+    private string? _pendingKey;
+
+    public TranslationInstantProvider() : this(MicrosoftTranslationFetcher.TranslateAsync) { }
+
+    internal TranslationInstantProvider(Func<string, string, CancellationToken, Task<TranslationResponse>> translate) =>
+        _translate = translate;
 
     static TranslationInstantProvider() => PluginSettingsService.SettingChanged += (pluginId, _) =>
     {
@@ -46,19 +52,23 @@ public sealed class TranslationInstantProvider : IInstantResultProvider
         // "tr" alone is still a search for the text "tr"; the translator needs the separator typed first.
         var word = GetTriggerKeyword();
         if (!TriggerWord.TryMatchInvoked(query, word, out var input))
+        {
+            CancelSupersededRequest(null);
             yield break;
+        }
 
         var parsed = TranslationQueryParser.Parse(input, TranslationService.GetCurrentCulture());
         var text = parsed.Text;
         if (text.Length == 0)
         {
+            CancelSupersededRequest(null);
             yield return CreateItem(TranslationService.Get("Translator_PlaceholderTitle"), TranslationService.Get("Translator_PlaceholderDesc"), "None");
             yield break;
         }
 
         var targetLanguage = parsed.TargetLanguage;
         var key = targetLanguage + "\n" + text;
-        _latestRequestKey = key;
+        CancelSupersededRequest(key);
         if (TryGetCached(key, out var cached))
         {
             if (cached.Translation is { } translation)
@@ -81,7 +91,7 @@ public sealed class TranslationInstantProvider : IInstantResultProvider
             yield break;
         }
 
-        EnsureFetchStarted(key, text, targetLanguage, word, query);
+        EnsureFetchStarted(key, text, targetLanguage);
         yield return CreateItem(TranslationService.Get("Translator_LoadingTitle"), TranslationService.Get("Translator_LoadingDesc"), "None");
     }
 
@@ -119,34 +129,52 @@ public sealed class TranslationInstantProvider : IInstantResultProvider
         }
     }
 
-    private static void EnsureFetchStarted(string key, string text, string targetLanguage, string triggerWord, string requestQuery)
+    private void CancelSupersededRequest(string? key)
     {
-        lock (PendingRequests)
+        lock (Cache)
         {
-            if (!PendingRequests.Add(key))
+            if (_pendingKey == key)
                 return;
+
+            _pendingRequest?.Cancel();
+            _pendingRequest = null;
+            _pendingKey = null;
+        }
+    }
+
+    private void EnsureFetchStarted(string key, string text, string targetLanguage)
+    {
+        CancellationTokenSource request;
+        lock (Cache)
+        {
+            if (_pendingKey == key || Cache.ContainsKey(key))
+                return;
+
+            _pendingKey = key;
+            _pendingRequest = request = new CancellationTokenSource();
         }
 
         _ = Task.Run(async () =>
         {
             try
             {
-                await Task.Delay(DebounceDelay);
-                if (!string.Equals(_latestRequestKey, key, StringComparison.Ordinal))
-                    return;
+                await Task.Delay(DebounceDelay, request.Token);
 
                 TranslationResponse? translation = null;
                 try
                 {
-                    translation = await MicrosoftTranslationFetcher.TranslateAsync(text, targetLanguage);
+                    translation = await _translate(text, targetLanguage, request.Token);
                 }
-                catch
+                catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or InvalidOperationException or System.Text.Json.JsonException)
                 {
                     // translation stays null: cached as a short-lived failure (see FailureCacheLifetime).
                 }
 
                 lock (Cache)
                 {
+                    if (request.IsCancellationRequested)
+                        return;
+
                     if (CacheInsertionNodes.TryGetValue(key, out var existingNode))
                         CacheInsertionOrder.Remove(existingNode);
                     CacheInsertionNodes[key] = CacheInsertionOrder.AddLast(key);
@@ -159,16 +187,29 @@ public sealed class TranslationInstantProvider : IInstantResultProvider
                         Cache.Remove(oldestNode.Value);
                     }
                 }
+
+                SearchRefreshService.RefreshIfMatches(currentQuery =>
+                {
+                    if (!TriggerWord.TryMatchInvoked(currentQuery, GetTriggerKeyword(), out var input))
+                        return false;
+
+                    var parsed = TranslationQueryParser.Parse(input, TranslationService.GetCurrentCulture());
+                    return key == parsed.TargetLanguage + "\n" + parsed.Text;
+                });
             }
+            catch (OperationCanceledException) when (request.IsCancellationRequested) { }
             finally
             {
-                lock (PendingRequests)
-                    PendingRequests.Remove(key);
+                lock (Cache)
+                {
+                    if (_pendingRequest == request)
+                    {
+                        _pendingRequest = null;
+                        _pendingKey = null;
+                    }
+                    request.Dispose();
+                }
             }
-
-            SearchRefreshService.RefreshIfMatches(currentQuery =>
-                TriggerWord.TryMatchInvoked(currentQuery, triggerWord, out _) &&
-                string.Equals(currentQuery, requestQuery, StringComparison.Ordinal));
         });
     }
 

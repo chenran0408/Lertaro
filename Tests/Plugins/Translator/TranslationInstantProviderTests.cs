@@ -39,4 +39,42 @@ public sealed class TranslationInstantProviderTests
     [TestMethod]
     public void GetInstantResults_QueryWithoutTrigger_ReturnsNothing() =>
         Assert.IsEmpty(new TranslationInstantProvider().GetInstantResults("hello"));
+
+    [TestMethod]
+    public async Task GetInstantResults_SupersededFetchIsCanceledAndOnlyLatestTextIsCopied()
+    {
+        var firstStarted = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refreshed = new TaskCompletionSource<Func<string, bool>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var provider = new TranslationInstantProvider(async (text, language, token) =>
+        {
+            if (text == "first request")
+            {
+                firstStarted.SetResult(token);
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            }
+
+            return new TranslationResponse("final translation", "en", language);
+        });
+        var timeout = TimeSpan.FromSeconds(5);
+        SearchRefreshService.RefreshMatchingFunc = predicate => refreshed.TrySetResult(predicate);
+        try
+        {
+            Assert.AreEqual("None", provider.GetInstantResults("tr first request").Single().ActionType);
+            var supersededToken = await firstStarted.Task.WaitAsync(timeout);
+
+            Assert.AreEqual("None", provider.GetInstantResults("tr final request").Single().ActionType);
+            Assert.IsTrue(supersededToken.IsCancellationRequested);
+            var shouldRefresh = await refreshed.Task.WaitAsync(timeout);
+            Assert.IsFalse(shouldRefresh("tr first request"));
+            Assert.IsTrue(shouldRefresh("tr final request "));
+
+            var result = provider.GetInstantResults("tr final request").Single();
+            Assert.AreEqual("Copy", result.ActionType);
+            Assert.AreEqual("final translation", result.ActionArgument);
+        }
+        finally
+        {
+            SearchRefreshService.RefreshMatchingFunc = null;
+        }
+    }
 }

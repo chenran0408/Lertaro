@@ -19,6 +19,9 @@ public static class WindowEnumerator
     private static extern bool IsWindowVisible(IntPtr hWnd);
 
     [DllImport("user32.dll")]
+    private static extern IntPtr GetShellWindow();
+
+    [DllImport("user32.dll")]
     private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
 
     [DllImport("user32.dll")]
@@ -83,42 +86,34 @@ public static class WindowEnumerator
     // The same combination the shell's own Alt+Tab switcher and every third-party task-switcher use:
     // visible, no owner (excludes most dialogs/tool popups, which are owned by their parent), not
     // cloaked (excludes UWP windows minimized to another virtual desktop, which report as visible even
-    // though there's nothing to switch to), a real title, and not a tool window unless it also opts
+    // though there's nothing to switch to), and not a tool window unless it also opts
     // back in via WS_EX_APPWINDOW (some apps set both).
-    internal static bool IsAltTabEligible(bool isVisible, bool hasOwner, bool isCloaked, int titleLength, bool isToolWindow, bool isAppWindow)
-    {
-        if (!isVisible) return false;
-        if (hasOwner) return false;
-        if (isCloaked) return false;
-        if (titleLength == 0) return false;
-        if (isToolWindow && !isAppWindow) return false;
-        return true;
-    }
+    internal static bool IsAltTabEligible(bool isVisible, bool hasOwner, bool isCloaked, bool isToolWindow, bool isAppWindow) =>
+        isVisible && !hasOwner && !isCloaked && (!isToolWindow || isAppWindow);
 
     // Excludes Lertaro's own windows (search window, settings, ...) -- switching to the window you
     // just picked this result from would be meaningless, and it's about to hide anyway.
     public static List<SwitchableWindow> GetSwitchableWindows()
     {
         var currentProcessId = Environment.ProcessId;
+        var shellWindow = GetShellWindow();
         var results = new List<SwitchableWindow>();
 
         EnumWindows((hWnd, _) =>
         {
             try
             {
+                if (hWnd == shellWindow)
+                    return true;
+
                 var isVisible = IsWindowVisible(hWnd);
                 var hasOwner = GetWindow(hWnd, GW_OWNER) != IntPtr.Zero;
                 var exStyle = GetWindowLong(hWnd, GWL_EXSTYLE);
                 var isToolWindow = (exStyle & WS_EX_TOOLWINDOW) != 0;
                 var isAppWindow = (exStyle & WS_EX_APPWINDOW) != 0;
 
-                var isCloaked = false;
-                try
-                {
-                    if (DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, out var cloakedValue, sizeof(int)) == 0)
-                        isCloaked = cloakedValue != 0;
-                }
-                catch { /* DWM unavailable -- treat as not cloaked */ }
+                var isCloaked = DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, out var cloakedValue, sizeof(int)) == 0
+                    && cloakedValue != 0;
 
                 // EnumWindows visits every top-level window on the desktop -- often hundreds, mostly
                 // invisible/owned helper windows -- and SendMessageTimeout's cross-thread dispatch has
@@ -126,20 +121,20 @@ public static class WindowEnumerator
                 // it replaced. Checking every other (cheap, in-process) eligibility condition first and
                 // only then paying for a title query keeps that cost down to the handful of windows that
                 // could actually end up in the list, instead of every window EnumWindows ever sees.
-                if (!isVisible || hasOwner || isCloaked || (isToolWindow && !isAppWindow))
-                    return true;
-
-                var titleLength = SafeGetWindowTextLength(hWnd);
-                if (!IsAltTabEligible(isVisible, hasOwner, isCloaked, titleLength, isToolWindow, isAppWindow))
+                if (!IsAltTabEligible(isVisible, hasOwner, isCloaked, isToolWindow, isAppWindow))
                     return true;
 
                 GetWindowThreadProcessId(hWnd, out var pid);
                 if (pid == currentProcessId)
                     return true;
 
-                var title = SafeGetWindowText(hWnd, titleLength);
-
-                results.Add(new SwitchableWindow(hWnd, title, (int)pid));
+                var titleLength = SafeGetWindowTextLength(hWnd);
+                if (titleLength > 0)
+                {
+                    var title = SafeGetWindowText(hWnd, titleLength);
+                    if (!string.IsNullOrWhiteSpace(title))
+                        results.Add(new SwitchableWindow(hWnd, title, (int)pid));
+                }
             }
             catch { /* skip a window that fails any of the above */ }
 
