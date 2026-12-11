@@ -223,7 +223,10 @@ public static class PluginLoaderHelper
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Logger.Log($"[PluginLoader] Failed to read configuration for '{dllName}': {ex.Message}", LogLevel.Warn);
+        }
         return null;
     }
 
@@ -267,9 +270,6 @@ public static class PluginLoaderHelper
             try
             {
                 var dllName = Path.GetFileName(assembly.Location);
-                if (dllName.Equals("Lertaro.PluginSdk.dll", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
                 var pluginType = GetCachedTypes(assembly).FirstOrDefault(t => typeof(IPlugin).IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract);
                 var pluginInstance = pluginType != null ? manager.Plugins.FirstOrDefault(p => p.GetType() == pluginType) : null;
 
@@ -283,7 +283,10 @@ public static class PluginLoaderHelper
                 FlattenFieldDefaults(schema.Fields, fieldDefaults);
                 result[pluginId] = fieldDefaults;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Logger.Log($"[PluginLoader] Failed to read defaults for '{assembly.GetName().Name}': {ex.Message}", LogLevel.Warn);
+            }
         }
 
         return result;

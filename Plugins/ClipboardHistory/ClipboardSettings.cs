@@ -15,8 +15,13 @@ internal static class ClipboardSettings
     private const string DefaultExcludedProcesses = "keepass,keepassxc,1password,bitwarden,enpass";
     private const string DefaultRetentionDays = "30";
     private const string DefaultImageRetentionDays = "14";
-    private const int DefaultMaxEntries = 500;
-    private const int DefaultMaxTextLength = 1000000;
+    private const int DefaultMaxEntries = 200;
+    private const int MaxEntriesCap = 2000;
+    private const int DefaultMaxTextLength = 200000;
+    private const int MaxTextLengthCap = 1000000;
+    private const int DefaultMaxStorageMB = 100;
+    private const int MinStorageMB = 10;
+    private const int MaxStorageMBCap = 2048;
 
     public static bool Enabled => PluginSettingsService.GetSetting(PluginId, "Enabled", true);
 
@@ -33,11 +38,17 @@ internal static class ClipboardSettings
     }
 
     public static int MaxEntries =>
-        Math.Max(1, PluginSettingsService.GetSetting(PluginId, "MaxEntries", DefaultMaxEntries));
+        Math.Clamp(PluginSettingsService.GetSetting(PluginId, "MaxEntries", DefaultMaxEntries), 1, MaxEntriesCap);
 
     public static int MaxTextLength => Math.Clamp(
         PluginSettingsService.GetSetting(PluginId, "MaxTextLength", DefaultMaxTextLength),
-        1, DefaultMaxTextLength);
+        1, MaxTextLengthCap);
+
+    public static int MaxStorageMB => Math.Clamp(
+        PluginSettingsService.GetSetting(PluginId, "MaxStorageMB", DefaultMaxStorageMB),
+        MinStorageMB, MaxStorageMBCap);
+
+    public static long MaxStorageBytes => MaxStorageMB * 1024L * 1024L;
 
     /// <summary>Days an unpinned entry survives; 0 keeps everything. Only the whitelisted values the
     /// schema offers are honored, so a hand-edited value falls back to the default rather than
@@ -104,6 +115,14 @@ internal static class ClipboardSettings
                 DescriptionKey = "ClipboardHistory_Config_MaxTextLengthDesc",
                 FieldType = ConfigFieldType.Integer,
                 DefaultValue = DefaultMaxTextLength
+            },
+            new PluginConfigField
+            {
+                Key = "MaxStorageMB",
+                LabelKey = "ClipboardHistory_Config_MaxStorageLabel",
+                DescriptionKey = "ClipboardHistory_Config_MaxStorageDesc",
+                FieldType = ConfigFieldType.Integer,
+                DefaultValue = DefaultMaxStorageMB
             },
             new PluginConfigField
             {

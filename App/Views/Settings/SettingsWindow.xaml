@@ -177,7 +177,7 @@
                                     </DockPanel>
                                 </ListBoxItem>
                             </ListBox>
-                            <Border DockPanel.Dock="Bottom" Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="8,4"/>
+                            <Border DockPanel.Dock="Bottom" Height="1" Background="{DynamicResource SeparatorBrush}" Margin="8,4"/>
                             <!-- CanContentScroll="False": a ListBox scrolls by ITEM by default, so its
                                  viewport is rounded down to a whole number of rows. Every row that
                                  fits by a fraction is one the viewport does not count, which showed a

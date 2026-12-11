@@ -25,7 +25,7 @@
             <!-- Same shape as GeneralSettingsPage.xaml's QuickNavItemTemplate, just wired to
                  ResultTypeOrder's own Move Up/Down commands instead of QuickNavigationOrder's. -->
             <DataTemplate x:Key="ResultTypeOrderItemTemplate">
-                <Border BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,0,0,1" Padding="0,9">
+                <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1" Padding="0,9">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -166,10 +166,8 @@
             <StackPanel>
                 <TextBlock x:Name="RowResultTypeOrderList" Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[General_ResultTypeOrderTitle]}"
                            FontWeight="SemiBold" FontSize="14" Margin="0,0,0,4"/>
-                <Expander Style="{DynamicResource SettingsDetailsExpander}">
-                    <TextBlock Style="{DynamicResource SettingsHintText}" Margin="0,6,0,0"
-                               Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[General_ResultTypeOrderHint]}"/>
-                </Expander>
+                <TextBlock Style="{DynamicResource SettingsHintText}" Margin="0,4,0,8"
+                           Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[General_ResultTypeOrderHint]}"/>
 
                 <ItemsControl ItemsSource="{Binding General.ResultTypeOrder.Items}" ItemTemplate="{StaticResource ResultTypeOrderItemTemplate}" helpers:DragReorder.IsEnabled="True">
                     <ItemsControl.ItemsPanel>

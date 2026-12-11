@@ -240,7 +240,7 @@ public class QuickSearchWindowController
             await Task.Delay(100);
             // Showing the window again invalidates cleanup from its previous dismissal.
             if (opToken != _visibilityOpToken || _window.IsVisible) return;
-            try { ShellIconHelper.ClearCache(); } catch { }
+            ShellIconHelper.ClearCache();
             try { PathCacheMaintenance.ClearAllPathCaches(); } catch { }
         }
 

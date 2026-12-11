@@ -16,14 +16,13 @@ namespace Lertaro.App.ViewModels.Settings;
 public sealed class QuickPanelWakeSettingsViewModel : ViewModelBase, IDisposable
 {
     private readonly HotkeySettingsViewModel _parent;
-    private readonly UserSettings _settings;
     private readonly Func<uint, uint, bool> _combinationTaken;
     private readonly HookIpcClient? _client;
     private readonly Func<IpcMessage, Task<bool>> _send;
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private readonly DispatcherTimer _testTimer;
     private List<QuickPanelWakeBinding> _baseline;
-    private bool _baselineDesktop;
+    private bool _baselineDesktop, _allowDesktop, _extraProgramsExpanded;
     private List<string> _baselineProcesses;
     private bool _restoring, _disposed;
     private string _error = "", _testMessage = "", _lastTestResult = "";
@@ -34,11 +33,11 @@ public sealed class QuickPanelWakeSettingsViewModel : ViewModelBase, IDisposable
     public QuickPanelWakeSettingsViewModel(HotkeySettingsViewModel parent, UserSettings settings,
         Func<uint, uint, bool> combinationTaken, Func<IpcMessage, Task<bool>>? send = null)
     {
-        _parent = parent; _settings = settings; _combinationTaken = combinationTaken;
+        _parent = parent; _combinationTaken = combinationTaken;
         _client = App.HookClient;
         _send = send ?? (msg => _client?.TrySendMessageAsync(msg) ?? Task.FromResult(false));
         _baseline = QuickPanelWakeBindings.Get(settings.Hotkeys).Select(b => b.Copy()).ToList();
-        _baselineDesktop = parent.QuickPanelMouseAllowDesktop;
+        _baselineDesktop = _allowDesktop = settings.Hotkeys.QuickPanelMouseAllowDesktop;
         _baselineProcesses = parent.MouseWakeWhitelist.ToSettingsList();
         foreach (var binding in _baseline) AddRow(binding);
         Rows.CollectionChanged += (_, _) => Changed();
@@ -63,8 +62,16 @@ public sealed class QuickPanelWakeSettingsViewModel : ViewModelBase, IDisposable
     public ObservableCollection<QuickPanelWakeBindingViewModel> Rows { get; } = new();
     internal event Action? BindingsChanged;
     public ProcessBlacklistEditorViewModel MouseWhitelist => _parent.MouseWakeWhitelist;
-    public bool AllowDesktop { get => _parent.QuickPanelMouseAllowDesktop; set { if (value == AllowDesktop) return; _parent.QuickPanelMouseAllowDesktop = value; OnPropertyChanged(); Changed(); } }
-    public bool ExtraProgramsExpanded { get => _parent.MouseWakeExtraProgramsExpanded; set { _parent.MouseWakeExtraProgramsExpanded = value; OnPropertyChanged(); } }
+    public bool AllowDesktop
+    {
+        get => _allowDesktop;
+        set { if (SetProperty(ref _allowDesktop, value)) Changed(); }
+    }
+    public bool ExtraProgramsExpanded
+    {
+        get => _extraProgramsExpanded;
+        set => SetProperty(ref _extraProgramsExpanded, value);
+    }
     public int SelectedPreset { get; set; }
     public IReadOnlyList<WakeChoice<int>> Presets => new[] { "Keyboard", "RightHold", "MiddleClick", "BackClick", "ForwardClick", "Circle" }
         .Select((key, index) => new WakeChoice<int>(index, TranslationManager.Instance["Wake_Preset" + key])).ToArray();
@@ -117,7 +124,6 @@ public sealed class QuickPanelWakeSettingsViewModel : ViewModelBase, IDisposable
         if (HotkeySettingsViewModel.HostHotkeyProperties.Contains(e.PropertyName)
             || e.PropertyName == nameof(HotkeySettingsViewModel.SelectJumpModifier))
         { Validate(); CommandManager.InvalidateRequerySuggested(); }
-        if (e.PropertyName == nameof(HotkeySettingsViewModel.MouseWakeExtraProgramsExpanded)) OnPropertyChanged(nameof(ExtraProgramsExpanded));
     }
     private void Changed()
     {
@@ -160,9 +166,9 @@ public sealed class QuickPanelWakeSettingsViewModel : ViewModelBase, IDisposable
         StopTest(); _restoring = true;
         foreach (var row in Rows) row.PropertyChanged -= RowChanged;
         Rows.Clear(); foreach (var binding in _baseline) AddRow(binding);
-        _parent.QuickPanelMouseAllowDesktop = _baselineDesktop;
+        AllowDesktop = _baselineDesktop;
         MouseWhitelist.Items.Clear(); foreach (var name in _baselineProcesses) MouseWhitelist.Items.Add(new BlacklistProcessItem(name));
-        _restoring = false; OnPropertyChanged(nameof(AllowDesktop)); Changed();
+        _restoring = false; Changed();
     }
     public async Task StartTestAsync(QuickPanelWakeBindingViewModel row)
     {

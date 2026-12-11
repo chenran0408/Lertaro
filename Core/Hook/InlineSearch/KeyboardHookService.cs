@@ -2,18 +2,13 @@ using System.Runtime.InteropServices;
 using System.Text;
 namespace Lertaro.Core.Hook.InlineSearch;
 
-// The raw key-code-to-inline-search-event translation logic lives in
-// KeyboardHookServiceInlineSearchExtensions.cs (extension methods, matching TreeBuilder's own
-// Checkpoint/Diff extension split) instead of a partial class, to keep this file under the project's
-// line limit. That extension needs access to this service's settings/tracker/context-menu-grace state,
-// so those fields are `internal` rather than `private`.
 public class KeyboardHookService : IDisposable
 {
     private IntPtr _hookId = IntPtr.Zero;
     private KeyboardNativeMethods.LowLevelKeyboardProc? _proc;
     internal readonly ExplorerTracker _explorerTracker;
 
-    internal UserSettings _settings = UserSettings.Load();
+    internal UserSettings _settings;
     internal GlobalHotkeyDetector _hotkeyDetector;
     internal volatile bool IsHotkeyRecorderFocused;
 
@@ -65,10 +60,6 @@ public class KeyboardHookService : IDisposable
     public event Action? OnRightPressed;
     public event Action<int>? OnCtrlNumberPressed;
 
-    // Trampolines letting KeyboardHookServiceInlineSearchExtensions raise these events on this
-    // instance's behalf -- C# event accessors can only be invoked from the declaring class itself, even
-    // for an `internal` event, so a caller outside it needs one of these. Matches ExplorerTracker's own
-    // RaiseExplorerActivated/RaisePathCaptured/RaiseError trampolines.
     internal void RaiseCharacterTyped(char ch) => OnCharacterTyped?.Invoke(ch);
     internal void RaiseBackspacePressed() => OnBackspacePressed?.Invoke();
     internal void RaiseEscapePressed() => OnEscapePressed?.Invoke();
@@ -88,8 +79,11 @@ public class KeyboardHookService : IDisposable
     public uint AppProcessId { get; set; }
     public bool IsHotkeysDisabledTemporarily { get; set; }
 
-    public KeyboardHookService(ExplorerTracker explorerTracker)
+    public KeyboardHookService(ExplorerTracker explorerTracker) : this(explorerTracker, UserSettings.Load()) { }
+
+    internal KeyboardHookService(ExplorerTracker explorerTracker, UserSettings settings)
     {
+        _settings = settings;
         _explorerTracker = explorerTracker;
         _hotkeyDetector = new GlobalHotkeyDetector(_settings, _explorerTracker, RequestQuickSwitch);
     }
@@ -107,11 +101,7 @@ public class KeyboardHookService : IDisposable
 
     internal void SetEligibleFavoriteDoubleTapOwners(IEnumerable<int> ownerIndices) =>
         _hotkeyDetector.SetEligibleFavoriteDoubleTapOwners(ownerIndices);
-    // Wired from MouseHookService.OnRightButtonDown, and also called directly below for the VK_APPS
-    // (Menu) key. Windows needs real, non-zero time to build a context menu (shell extension
-    // IContextMenu handlers, etc.), so either trigger immediately followed by a menu mnemonic keypress
-    // can beat GUI_INMENUMODE becoming true -- this records the trigger so HandleInlineSearchKeys can
-    // give it a short grace window regardless.
+    // A context-menu mnemonic can arrive before Windows reports menu mode.
     public void NotifyRightButtonDown(uint time) => MarkPendingContextMenuTrigger(time);
 
     private void MarkPendingContextMenuTrigger(uint time)
@@ -168,18 +158,10 @@ public class KeyboardHookService : IDisposable
             var time = hookStruct.time;
             _hotkeyDetector.OnKeyDown(vkCode);
             _hotkeyDetector.SynchronizeModifierState();
-            if (IsHotkeyRecorderFocused)
-            {
-                KeyboardNativeMethods.GetWindowThreadProcessId(KeyboardNativeMethods.GetForegroundWindow(), out var recorderPid);
-                if (AppProcessId != 0 && recorderPid == AppProcessId)
-                    return KeyboardNativeMethods.CallNextHookEx(_hookId, nCode, wParam, lParam);
-            }
-
-            if (_hotkeyDetector.CheckFavoriteDoubleTap(vkCode, time, out var favoriteIndex))
-            {
-                OnFavoriteDoubleTapHotkey?.Invoke(favoriteIndex);
-                return (IntPtr)1;
-            }
+            var fgHwnd = KeyboardNativeMethods.GetForegroundWindow();
+            var fgThread = KeyboardNativeMethods.GetWindowThreadProcessId(fgHwnd, out var fgPid);
+            if (IsHotkeyRecorderFocused && AppProcessId != 0 && fgPid == AppProcessId)
+                return KeyboardNativeMethods.CallNextHookEx(_hookId, nCode, wParam, lParam);
 
             var wakeTest = QuickPanelWakeTestSession.Current;
             if (wakeTest?.Request.Binding is { Kind: QuickPanelWakeKind.Keyboard } testRule
@@ -187,24 +169,25 @@ public class KeyboardHookService : IDisposable
             {
                 if (!_hotkeyDetector.QuickPanelKeyRepeated)
                 {
-                    var foreground = KeyboardNativeMethods.GetForegroundWindow();
-                    KeyboardNativeMethods.GetWindowThreadProcessId(foreground, out var pid);
-                    var process = ForegroundProcessGate.GetProcessNameWithoutExtension(pid);
+                    var process = ProcessNameResolver.GetNameWithoutExtension(fgPid);
                     var reason = QuickPanelMouseWakePolicy.Reason(_settings, IsHotkeysDisabledTemporarily, false,
-                        process, process, FullscreenHelper.IsForegroundWindowFullScreen(), keyboard: true);
+                        process, process, FullscreenHelper.IsWindowFullScreen(fgHwnd), keyboard: true);
                     QuickPanelWakeTestSession.Report(wakeTest, reason ?? "Wake_TestSuccess");
                 }
                 return (nint)1;
             }
 
-            // The physical Menu/context-menu key, and Shift+F10, both open a context menu just like a
-            // right-click does, with the same real, non-zero construction delay -- covered
-            // unconditionally here (not gated by shouldDisableAllHooks below), matching how the
-            // independent mouse hook's own right-click detection is never gated either. F10 arrives as
-            // WM_SYSKEYDOWN, which this outer condition already includes alongside WM_KEYDOWN.
-            // GetAsyncKeyState, not GetKeyState: the LL hook owner's thread has no per-thread key
-            // state of its own (same reasoning as the LLKHF_ALTDOWN comment in KeyboardNativeMethods),
-            // so only the async, process-global state answers usefully here.
+            string? foregroundProcess = null;
+            var isGlobalBlacklisted = IsBlacklisted(_settings.BlacklistedProcesses);
+
+            bool IsBlacklisted(List<string>? processes) => processes is { Count: > 0 }
+                && ProcessNameFilter.Matches(foregroundProcess ??= ForegroundProcessGate.GetProcessName(fgPid), processes);
+
+            var isFullscreenBlocking = !_settings.Hotkeys.AllowHotkeysInFullscreen && FullscreenHelper.IsWindowFullScreen(fgHwnd);
+            if (wakeTest == null && TryHandleFavoriteDoubleTap(vkCode, time, isGlobalBlacklisted, isFullscreenBlocking))
+                return (nint)1;
+
+            // The Menu key and Shift+F10 need the same grace period as a right-click.
             var isShiftF10 = vkCode == KeyboardNativeMethods.VK_F10
                 && (KeyboardNativeMethods.GetAsyncKeyState(KeyboardNativeMethods.VK_SHIFT) & 0x8000) != 0;
             if (vkCode == KeyboardNativeMethods.VK_APPS || isShiftF10)
@@ -212,33 +195,8 @@ public class KeyboardHookService : IDisposable
                 MarkPendingContextMenuTrigger(time);
             }
 
-            // Alt+Space and Alt+F4 while the inline window is up, giving it the same two suppressions
-            // SystemMenuBlocker gives the quick window. It carries that blocker itself, but the block
-            // only takes when it holds the foreground: if a text input was already focused,
-            // InlineSearchManager shows it without stealing focus and puts the foreground back on the
-            // host dialog, so the keys go to Explorer (or whatever dialog it is attached to), which
-            // opens its own system menu over the search box or closes itself out from under it. The
-            // window's own hook never sees those messages, which is why they have to be caught here.
-            //
-            // Swallowing keys aimed at another process is worth it only for these two combinations and
-            // only while our own UI is on screen: with the search box showing and taking every other
-            // keystroke, both are a misfire rather than an intent.
-            //
-            // The one exception is a chord the user has configured as a summon hotkey (the toggle's or
-            // the quick panel's own). While the card is up, that chord is exactly what "the hotkey does
-            // not work" was complained about: swallowed here, it never reached the detection below, so
-            // the focus handoff -- and the panel, when the two share one combination -- stayed dead for
-            // as long as the card was on screen. Letting it through costs nothing in protection: the
-            // detection below consumes the key as a hotkey, so the host dialog never sees it. Every
-            // other Alt+Space still swallows, and Alt+F4 has no such form.
-            //
-            // Gated on IsInlineWindowOnScreen, not IsInlineSearchVisible: that one means "forward
-            // keystrokes to me" and is cleared the moment the window takes focus for itself, which is
-            // the very case this has to cover.
-            //
-            // Alt comes from the event's own flags, not GetKeyState: that reports the calling thread's
-            // key state, and this callback runs on the hook owner's thread rather than the one the
-            // keystroke was headed for, so it reports nothing useful here.
+            // The inline card can leave its host focused. Suppress the host's system chords
+            // while the card is on screen, except chords that summon or focus Lertaro.
             var isAltDown = (hookStruct.flags & KeyboardNativeMethods.LLKHF_ALTDOWN) != 0;
             if (IsInlineWindowOnScreen && isAltDown
                 && (vkCode == KeyboardNativeMethods.VK_SPACE || vkCode == KeyboardNativeMethods.VK_F4)
@@ -248,25 +206,14 @@ public class KeyboardHookService : IDisposable
                 return (IntPtr)1;
             }
 
-            // 1. Detect Toggle Window Hotkey
-            // Fullscreen apps share the same gate as the process blacklist: it only suppresses the
-            // quick-window toggle, Quick Switch, and inline-search invocation below, and still yields
-            // to an active file dialog (IsActiveWindowDialog) same as the blacklist does. Key-up
-            // tracking and Explorer-tracker bookkeeping run unconditionally either way.
-            var isFullscreenBlocking = !_settings.Hotkeys.AllowHotkeysInFullscreen && FullscreenHelper.IsForegroundWindowFullScreen();
-            var shouldDisableAllHooks = (IsHotkeysDisabledTemporarily || ForegroundProcessGate.IsForegroundProcessBlacklisted(_settings.BlacklistedProcesses) || isFullscreenBlocking)
-                                         && !_explorerTracker.IsActiveWindowDialog;
-            // The quick panel first: a plain combination with no bare-modifier form, so nothing below
-            // is waiting to see whether this key turns out to be part of a tap.
-            //
-            // While the inline card is up, its own summon chord belongs to the focus handoff even when
-            // the panel is bound to the same combination -- the card is what is on screen, and that key
-            // is what moves focus into it there. A chord only the panel claims still reaches it.
-            var inlineCardOwnsThisChord = IsInlineWindowOnScreen && _hotkeyDetector.IsToggleWindowComboDown(vkCode);
-            if (wakeTest == null && !shouldDisableAllHooks && !inlineCardOwnsThisChord
-                && !ForegroundProcessGate.IsForegroundProcessBlacklisted(_settings.BlacklistedProcesses)
-                && !ForegroundProcessGate.IsForegroundProcessBlacklisted(_settings.QuickPanel.BlacklistedProcesses)
-                && _hotkeyDetector.CheckQuickPanelHotkey(vkCode, out var consumeQuickPanel, time))
+            var hotkeysBlocked = IsHotkeysDisabledTemporarily || isGlobalBlacklisted || isFullscreenBlocking;
+            var shouldDisableAllHooks = hotkeysBlocked && !_explorerTracker.IsActiveWindowDialog;
+            // A shared toggle chord focuses the inline card before it can open Quick Panel.
+            var checkPanelHotkeys = wakeTest == null && !shouldDisableAllHooks && !isGlobalBlacklisted
+                && !(IsInlineWindowOnScreen && _hotkeyDetector.IsToggleWindowComboDown(vkCode));
+            if (checkPanelHotkeys
+                && _hotkeyDetector.CheckQuickPanelHotkey(vkCode, out var consumeQuickPanel, time)
+                && !IsBlacklisted(_settings.QuickPanel.BlacklistedProcesses))
             {
                 if (!_hotkeyDetector.QuickPanelKeyRepeated)
                 {
@@ -275,9 +222,7 @@ public class KeyboardHookService : IDisposable
                 }
                 if (consumeQuickPanel) return (IntPtr)1;
             }
-            if (wakeTest == null && !shouldDisableAllHooks && !inlineCardOwnsThisChord
-                && !ForegroundProcessGate.IsForegroundProcessBlacklisted(_settings.BlacklistedProcesses)
-                && !ForegroundProcessGate.IsForegroundProcessBlacklisted(_settings.QuickPanel.BlacklistedProcesses)
+            if (checkPanelHotkeys
                 && _hotkeyDetector.CheckClipboardPanelHotkey(vkCode, out var consumeClipboardPanel))
             {
                 if (!_hotkeyDetector.QuickPanelKeyRepeated)
@@ -286,9 +231,7 @@ public class KeyboardHookService : IDisposable
                     if (consumeClipboardPanel) return (IntPtr)1;
                 }
             }
-            if (wakeTest == null && !shouldDisableAllHooks && !inlineCardOwnsThisChord
-                && !ForegroundProcessGate.IsForegroundProcessBlacklisted(_settings.BlacklistedProcesses)
-                && !ForegroundProcessGate.IsForegroundProcessBlacklisted(_settings.QuickPanel.BlacklistedProcesses)
+            if (checkPanelHotkeys
                 && _hotkeyDetector.CheckClipboardQuickPasteSlot(vkCode, out var quickPasteSlot, out var consumeQuickPaste))
             {
                 if (!_hotkeyDetector.QuickPanelKeyRepeated)
@@ -309,7 +252,6 @@ public class KeyboardHookService : IDisposable
             {
                 return KeyboardNativeMethods.CallNextHookEx(_hookId, nCode, wParam, lParam);
             }
-            var fgHwnd = KeyboardNativeMethods.GetForegroundWindow();
             if (InputHandoff.IsPending && (hookStruct.flags & KeyboardNativeMethods.LLKHF_INJECTED) == 0)
             {
                 if (_hotkeyDetector.HasControlAltOrWindowsDown || vkCode is 0x1B or 0x09)
@@ -322,7 +264,6 @@ public class KeyboardHookService : IDisposable
             }
             if (fgHwnd != IntPtr.Zero)
             {
-                KeyboardNativeMethods.GetWindowThreadProcessId(fgHwnd, out var fgPid);
                 if (ShouldBypassOwnWindow(fgPid, fgHwnd, AppProcessId, _explorerTracker))
                 {
                     // Search/settings keep normal input. A recognized own picker also keeps native
@@ -335,17 +276,8 @@ public class KeyboardHookService : IDisposable
                 {
                     if (!IsDescendantOrOwned(_explorerTracker.ActiveHwnd, fgHwnd) && !IsImeWindow(fgHwnd))
                     {
-                        // Re-derive state for whatever's actually foreground now (fgHwnd), not just wipe
-                        // to "nothing is active" -- the tracker's own async WinEvent-based tracking can
-                        // lag behind real foreground changes (e.g. a dialog re-gaining focus right after
-                        // Explorer briefly lost it to nothing), and this runs synchronously on the very
-                        // same keystroke Quick Switch (Ctrl+G) reads IsActiveWindowDialog from a few
-                        // lines below -- blindly deactivating here could clear that flag to false right
-                        // before Quick Switch's own check saw it, on the keystroke that was supposed to
-                        // trigger it in the first place.
-                        // Bounded variant: this runs inside the LL keyboard hook callback, where any
-                        // stall past LowLevelHooksTimeout gets the hook silently dropped -- see
-                        // ReclassifyActiveWindowBounded.
+                        // Refresh stale WinEvent state before Quick Navigation and Quick Switch.
+                        // Bound the work to avoid Windows dropping the low-level hook on timeout.
                         _explorerTracker.ReclassifyActiveWindowBounded(fgHwnd);
                     }
                 }
@@ -353,14 +285,16 @@ public class KeyboardHookService : IDisposable
 
             // File dialogs and recognized file managers remain eligible even when their process is on the
             // blacklist or the window is fullscreen. Other foreground processes honor both protections.
-            var shouldDisableQuickNavigation = QuickNavigationHotkeyGate.ShouldSuppress(_explorerTracker, _settings, IsHotkeysDisabledTemporarily, isFullscreenBlocking);
+            var shouldDisableQuickNavigation = QuickNavigationHotkeyGate.ShouldSuppress(
+                _explorerTracker.IsActiveWindowDialog || _explorerTracker.ActiveInlineAdapter?.IsFileExplorer == true,
+                IsHotkeysDisabledTemporarily, isGlobalBlacklisted, isFullscreenBlocking);
             if (!shouldDisableQuickNavigation && _hotkeyDetector.CheckQuickNavigationHotkey(vkCode, out var consumeQuickNavigation, time))
             {
                 OnQuickNavigationHotkey?.Invoke();
                 if (consumeQuickNavigation) return (IntPtr)1;
             }
             // 3. Detect and handle Quick Switch Hotkey
-            if (!shouldDisableAllHooks && _hotkeyDetector.CheckAndHandleQuickSwitch(vkCode, time, out var consumeQuickSwitchKey))
+            if ((!hotkeysBlocked || _explorerTracker.IsActiveWindowDialog) && _hotkeyDetector.CheckAndHandleQuickSwitch(vkCode, time, out var consumeQuickSwitchKey))
             {
                 if (consumeQuickSwitchKey)
                 {
@@ -377,13 +311,22 @@ public class KeyboardHookService : IDisposable
                 return KeyboardNativeMethods.CallNextHookEx(_hookId, nCode, wParam, lParam);
             }
             // 4. Handle Inline Search key events
-            if (!shouldDisableAllHooks && this.HandleInlineSearchKeys(vkCode, hookStruct, fgHwnd))
+            if (!hotkeysBlocked && this.HandleInlineSearchKeys(vkCode, hookStruct, fgHwnd, fgThread, fgPid))
             {
                 return (IntPtr)1;
             }
         }
         return KeyboardNativeMethods.CallNextHookEx(_hookId, nCode, wParam, lParam);
     }
+    internal bool TryHandleFavoriteDoubleTap(int vkCode, uint time, bool isGlobalBlacklisted, bool isFullscreenBlocking)
+    {
+        if (IsHotkeysDisabledTemporarily || isGlobalBlacklisted || isFullscreenBlocking
+            || !_hotkeyDetector.CheckFavoriteDoubleTap(vkCode, time, out var favoriteIndex)) return false;
+
+        OnFavoriteDoubleTapHotkey?.Invoke(favoriteIndex);
+        return true;
+    }
+
     public void Dispose() => Stop();
 
     internal static bool ShouldBypassOwnWindow(uint foregroundPid, nint foreground, uint appPid, ExplorerTracker tracker) =>

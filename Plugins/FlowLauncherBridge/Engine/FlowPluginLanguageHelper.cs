@@ -46,7 +46,8 @@ public static class FlowPluginLanguageHelper
         var cultureName = PluginSdk.Services.TranslationService.GetCurrentCulture();
         if (!string.IsNullOrEmpty(cultureName))
         {
-            try { return new CultureInfo(cultureName); } catch { }
+            try { return CultureInfo.GetCultureInfo(cultureName); }
+            catch (CultureNotFoundException) { }
         }
         return CultureInfo.CurrentUICulture;
     }

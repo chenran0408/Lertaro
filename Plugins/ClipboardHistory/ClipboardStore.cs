@@ -29,10 +29,10 @@ internal sealed class ClipboardStore(string databasePath, string imagesDirectory
     }, CancellationToken.None);
 
     public Task<ClipboardEntry?> AddAsync(ClipboardEntryDraft draft, string sourceProcess, string sourceWindowTitle,
-        int maxEntries, int maxTextLength, CancellationToken cancellationToken = default) =>
+        int maxEntries, int maxTextLength, long maxStorageBytes = 0, CancellationToken cancellationToken = default) =>
         RunLockedAsync(
             () => ClipboardStoreWriter.Add(_database, draft, sourceProcess ?? string.Empty,
-                sourceWindowTitle ?? string.Empty, maxEntries, maxTextLength),
+                sourceWindowTitle ?? string.Empty, maxEntries, maxTextLength, maxStorageBytes),
             cancellationToken);
 
     public Task<IReadOnlyList<ClipboardEntry>> GetEntriesAsync(CancellationToken cancellationToken = default, bool includeHtml = true) =>
@@ -71,8 +71,8 @@ internal sealed class ClipboardStore(string databasePath, string imagesDirectory
         RunLockedAsync(() => ClipboardBackupSupport.Export(databasePath, imagesDirectory, destinationZip), cancellationToken);
 
     public Task TrimAsync(int maxEntries, int retentionDays, int imageRetentionDays,
-        CancellationToken cancellationToken = default) =>
-        RunLockedAsync(() => ClipboardStoreWriter.Trim(_database, maxEntries, retentionDays, imageRetentionDays),
+        long maxStorageBytes = 0, CancellationToken cancellationToken = default) =>
+        RunLockedAsync(() => ClipboardStoreWriter.Trim(_database, maxEntries, retentionDays, imageRetentionDays, maxStorageBytes),
             cancellationToken);
 
     // The serialization shell shared by every public API: hold the gate, run the synchronous SQLite

@@ -106,6 +106,6 @@ public static class QuickPanelWakeBindings
             "ALT" => "ALT",
             "SHIFT" => "SHIFT",
             "WIN" or "WINDOWS" => "WIN",
-            _ => part.Trim().ToUpperInvariant()
+            var normalized => normalized
         }).ToHashSet(StringComparer.OrdinalIgnoreCase);
 }

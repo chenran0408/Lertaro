@@ -161,11 +161,7 @@ public sealed class UsnServicePipeServer : IDisposable
             finally
             {
                 visibility?.Dispose();
-                try
-                {
-                    GC.Collect(1, GCCollectionMode.Optimized, blocking: false, compacting: false);
-                }
-                catch { }
+                GC.Collect(1, GCCollectionMode.Optimized, blocking: false, compacting: false);
             }
         }
 

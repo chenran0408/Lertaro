@@ -167,7 +167,7 @@ public static class SettingsSearchIndex
         new("MouseWake_Keyboard2", "Hotkeys", vm => vm.Hotkeys.SelectedTab = "Global", "TabGlobal/QuickPanelWakeSection/RowQuickPanel", "Hotkeys_Tab_Global"),
         new("MouseWake_Whitelist", "Hotkeys", vm => vm.Hotkeys.SelectedTab = "Global", "TabGlobal/QuickPanelWakeSection/RowMouseAllowDesktop", "Hotkeys_Tab_Global"),
         new("MouseWake_Circle", "Hotkeys", vm => vm.Hotkeys.SelectedTab = "Global", "TabGlobal/QuickPanelWakeSection/RowQuickPanel", "Hotkeys_Tab_Global"),
-        new("MouseWake_OtherApps", "Hotkeys", vm => { vm.Hotkeys.SelectedTab = "Global"; vm.Hotkeys.MouseWakeExtraProgramsExpanded = true; }, "TabGlobal/QuickPanelWakeSection/RowMouseAllowedProcesses", "Hotkeys_Tab_Global"),
+        new("MouseWake_OtherApps", "Hotkeys", vm => { vm.Hotkeys.SelectedTab = "Global"; vm.Hotkeys.QuickPanelWake.ExtraProgramsExpanded = true; }, "TabGlobal/QuickPanelWakeSection/RowMouseAllowedProcesses", "Hotkeys_Tab_Global"),
         new("Hotkeys_GroupQuickNav", "Hotkeys", vm => vm.Hotkeys.SelectedTab = "Global", "TabGlobal/RowGroupQuickNav", "Hotkeys_Tab_Global"),
         new("Hotkeys_QuickNavDoubleClick", "Hotkeys", vm => vm.Hotkeys.SelectedTab = "Global", "TabGlobal/RowQuickNavDoubleClick", "Hotkeys_Tab_Global"),
         new("Hotkeys_QuickNavMiddleClick", "Hotkeys", vm => vm.Hotkeys.SelectedTab = "Global", "TabGlobal/RowQuickNavMiddleClick", "Hotkeys_Tab_Global"),

@@ -242,7 +242,7 @@
                         Content="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Service_ClearLog]}"
                         Command="{Binding Log.ClearCommand}"/>
         </Grid>
-        <Border Grid.Row="3" Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,0,0,10"/>
+        <Border Grid.Row="3" Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,0,0,10"/>
 
         <Border Grid.Row="4" Style="{StaticResource SettingsCard}" Padding="0">
             <!-- RichTextBox instead of an ItemsControl/ListBox: read-only but still a real text-editing

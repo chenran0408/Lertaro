@@ -74,7 +74,7 @@
                         </Border>
                     </DockPanel>
 
-                    <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,0,0,12"/>
+                    <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,0,0,12"/>
 
                     <DockPanel x:Name="RowLocalSendEnable" Margin="0,0,0,12">
                         <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
@@ -85,7 +85,7 @@
                                   ToolTip="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Settings_LocalSend_EnableDesc]}" IsChecked="{Binding Enabled}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </DockPanel>
 
-                    <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,0,0,12"/>
+                    <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,0,0,12"/>
 
                     <Grid x:Name="RowLocalSendDeviceAlias" Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>

@@ -87,5 +87,7 @@
   "ClipboardHistory_PanelImportDone": "履歴をインポートしました",
   "ClipboardHistory_Config_ImageRetentionLabel": "画像の保持期間",
   "ClipboardHistory_Config_ImageRetentionDesc": "スクリーンショットと画像は独自の期間で管理され、ピン留めされていない古い画像は自動的に削除されます（テキストとファイルは上の設定に従います）。",
-  "ClipboardHistory_Config_Retention14": "14 日"
+  "ClipboardHistory_Config_Retention14": "14 日",
+  "ClipboardHistory_Config_MaxStorageLabel": "最大ストレージ容量 (MB)",
+  "ClipboardHistory_Config_MaxStorageDesc": "ピン留めされていない履歴（テキストと画像）の最大ローカル容量。既定 100 MB（10〜2048 MB）、超過時は古い項目から自動削除されます。"
 }

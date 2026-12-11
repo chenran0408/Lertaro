@@ -87,5 +87,7 @@
   "ClipboardHistory_PanelImportDone": "Historial importado",
   "ClipboardHistory_Config_ImageRetentionLabel": "Retención de imágenes",
   "ClipboardHistory_Config_ImageRetentionDesc": "Las capturas e imágenes envejecen en su propio plazo: las imágenes no fijadas más antiguas se borran automáticamente (el texto y los archivos siguen el ajuste de arriba).",
-  "ClipboardHistory_Config_Retention14": "14 días"
+  "ClipboardHistory_Config_Retention14": "14 días",
+  "ClipboardHistory_Config_MaxStorageLabel": "Almacenamiento máximo (MB)",
+  "ClipboardHistory_Config_MaxStorageDesc": "Espacio local máximo para el historial no fijado (texto e imágenes). Predeterminado 100 MB (rango 10-2048 MB); al superarlo se eliminan las entradas más antiguas."
 }

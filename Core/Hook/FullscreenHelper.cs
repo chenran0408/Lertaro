@@ -46,46 +46,41 @@ public static class FullscreenHelper
     private const uint MONITOR_DEFAULTTOPRIMARY = 1;
     private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
 
-    // Reused because the notification queue reads this on its way to a refill, on the UI thread, and a fresh
-    // 256-character buffer per read is a Gen0 allocation that never says anything new. The capacity is the
-    // documented limit for a class name, so a real one is never truncated into a different answer.
+    // Reuse the Win32 class-name buffer on each calling thread.
     [ThreadStatic] private static StringBuilder? _className;
 
-    public static bool IsForegroundWindowFullScreen()
+    public static bool IsForegroundWindowFullScreen() => IsWindowFullScreen(GetForegroundWindow());
+
+    internal static bool IsWindowFullScreen(nint fgHwnd)
     {
-        try
+        if (fgHwnd == IntPtr.Zero) return false;
+
+        // Ignore Desktop/Tray windows
+        var sbClass = _className ??= new StringBuilder(256);
+        sbClass.Clear();
+        GetClassName(fgHwnd, sbClass, sbClass.Capacity);
+        var cls = sbClass.ToString();
+        if (cls.Equals("Progman", StringComparison.OrdinalIgnoreCase) ||
+            cls.Equals("WorkerW", StringComparison.OrdinalIgnoreCase) ||
+            cls.Equals("Shell_TrayWnd", StringComparison.OrdinalIgnoreCase))
         {
-            var fgHwnd = GetForegroundWindow();
-            if (fgHwnd == IntPtr.Zero) return false;
+            return false;
+        }
 
-            // Ignore Desktop/Tray windows
-            var sbClass = _className ??= new StringBuilder(256);
-            sbClass.Clear();
-            GetClassName(fgHwnd, sbClass, sbClass.Capacity);
-            var cls = sbClass.ToString();
-            if (cls.Equals("Progman", StringComparison.OrdinalIgnoreCase) ||
-                cls.Equals("WorkerW", StringComparison.OrdinalIgnoreCase) ||
-                cls.Equals("Shell_TrayWnd", StringComparison.OrdinalIgnoreCase))
+        if (GetVisibleWindowRect(fgHwnd, out var rect))
+        {
+            var hMonitor = MonitorFromWindow(fgHwnd, MONITOR_DEFAULTTOPRIMARY);
+            var mi = new MONITORINFO();
+            mi.cbSize = Marshal.SizeOf(mi);
+            if (GetMonitorInfo(hMonitor, ref mi))
             {
-                return false;
-            }
-
-            if (GetVisibleWindowRect(fgHwnd, out var rect))
-            {
-                var hMonitor = MonitorFromWindow(fgHwnd, MONITOR_DEFAULTTOPRIMARY);
-                var mi = new MONITORINFO();
-                mi.cbSize = Marshal.SizeOf(mi);
-                if (GetMonitorInfo(hMonitor, ref mi))
-                {
-                    const int tolerance = 2;
-                    return Math.Abs(rect.Left - mi.rcMonitor.Left) <= tolerance &&
-                           Math.Abs(rect.Top - mi.rcMonitor.Top) <= tolerance &&
-                           Math.Abs(rect.Right - mi.rcMonitor.Right) <= tolerance &&
-                           Math.Abs(rect.Bottom - mi.rcMonitor.Bottom) <= tolerance;
-                }
+                const int tolerance = 2;
+                return Math.Abs(rect.Left - mi.rcMonitor.Left) <= tolerance &&
+                       Math.Abs(rect.Top - mi.rcMonitor.Top) <= tolerance &&
+                       Math.Abs(rect.Right - mi.rcMonitor.Right) <= tolerance &&
+                       Math.Abs(rect.Bottom - mi.rcMonitor.Bottom) <= tolerance;
             }
         }
-        catch { }
         return false;
     }
 

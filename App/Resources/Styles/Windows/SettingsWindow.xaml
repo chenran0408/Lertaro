@@ -64,14 +64,6 @@
         <Setter Property="Margin" Value="0,10,0,0"/>
     </Style>
 
-
-
-    <Style x:Key="SettingsDetailsExpander" TargetType="Expander">
-        <Setter Property="Header" Value="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Settings_InlineHelp]}"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
-        <Setter Property="Margin" Value="0,0,0,8"/>
-    </Style>
-
     <Style x:Key="SettingsCategoryNavigation" TargetType="ListBox">
         <Setter Property="Margin" Value="0,8,0,6"/>
         <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Contained"/>

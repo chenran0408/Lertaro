@@ -87,5 +87,7 @@
   "ClipboardHistory_PanelImportDone": "历史已导入",
   "ClipboardHistory_Config_ImageRetentionLabel": "图片保留时长",
   "ClipboardHistory_Config_ImageRetentionDesc": "截图与图片单独计时，超过该时长的未置顶图片会自动清除（文本与文件仍按上方设置）。",
-  "ClipboardHistory_Config_Retention14": "14 天"
+  "ClipboardHistory_Config_Retention14": "14 天",
+  "ClipboardHistory_Config_MaxStorageLabel": "存储空间上限 (MB)",
+  "ClipboardHistory_Config_MaxStorageDesc": "未置顶历史（含文本与图片）占用的最大本地空间，默认 100 MB，范围 10~2048 MB，超出时自动淘汰最旧记录。"
 }

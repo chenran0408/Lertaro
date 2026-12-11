@@ -43,12 +43,6 @@ public class HotkeySettingsViewModel : ViewModelBase
         _openFullWindowHotkey = hotkeys.OpenFullWindowHotkey;
         _localSendSendWindowHotkey = hotkeys.LocalSendSendWindowHotkey;
         _stayOpenHotkey = hotkeys.StayOpenHotkey;
-        _quickPanelHotkey = hotkeys.QuickPanelHotkey;
-        _quickPanelAlternateHotkey = hotkeys.QuickPanelAlternateHotkey;
-        _quickPanelMouseRightHold = hotkeys.QuickPanelMouseRightHold;
-        _quickPanelMouseCircle = hotkeys.QuickPanelMouseCircle;
-        _quickPanelRightHoldMilliseconds = Math.Clamp(hotkeys.QuickPanelRightHoldMilliseconds, 300, 2000);
-        _quickPanelMouseAllowDesktop = hotkeys.QuickPanelMouseAllowDesktop;
         MouseWakeWhitelist = new ProcessBlacklistEditorViewModel(hotkeys.QuickPanelMouseAllowedProcesses ?? []);
 
         _quickNavigationHotkey = hotkeys.QuickNavigationHotkey;
@@ -339,29 +333,8 @@ public class HotkeySettingsViewModel : ViewModelBase
     }
     public string OpenFullWindowHotkeyConflictWarning => GetHostHotkeyConflictWarning(nameof(OpenFullWindowHotkey));
 
-    private string _quickPanelHotkey;
-
-    /// <summary>Global, detected by the hook service rather than by a focused window.</summary>
-    public string QuickPanelHotkey
-    {
-        get => _quickPanelHotkey;
-        set => SetProperty(ref _quickPanelHotkey, value);
-    }
-
     public ProcessBlacklistEditorViewModel MouseWakeWhitelist { get; }
     public QuickPanelWakeSettingsViewModel QuickPanelWake { get; }
-    private bool _mouseWakeExtraProgramsExpanded;
-    public bool MouseWakeExtraProgramsExpanded { get => _mouseWakeExtraProgramsExpanded; set => SetProperty(ref _mouseWakeExtraProgramsExpanded, value); }
-    private string _quickPanelAlternateHotkey;
-    public string QuickPanelAlternateHotkey { get => _quickPanelAlternateHotkey; set => SetProperty(ref _quickPanelAlternateHotkey, value); }
-    private bool _quickPanelMouseRightHold;
-    public bool QuickPanelMouseRightHold { get => _quickPanelMouseRightHold; set => SetProperty(ref _quickPanelMouseRightHold, value); }
-    private bool _quickPanelMouseCircle;
-    public bool QuickPanelMouseCircle { get => _quickPanelMouseCircle; set => SetProperty(ref _quickPanelMouseCircle, value); }
-    private int _quickPanelRightHoldMilliseconds;
-    public int QuickPanelRightHoldMilliseconds { get => _quickPanelRightHoldMilliseconds; set => SetProperty(ref _quickPanelRightHoldMilliseconds, Math.Clamp(value, 300, 2000)); }
-    private bool _quickPanelMouseAllowDesktop;
-    public bool QuickPanelMouseAllowDesktop { get => _quickPanelMouseAllowDesktop; set => SetProperty(ref _quickPanelMouseAllowDesktop, value); }
 
     private string _quickNavigationHotkey;
     public string QuickNavigationHotkey
@@ -409,12 +382,7 @@ public class HotkeySettingsViewModel : ViewModelBase
         if (useBindings && !QuickPanelWake.Validate(probeSystem: true))
             throw new InvalidOperationException(QuickPanelWake.Error);
 
-        // The four global combinations are probed before anything is written. One the OS refuses is
-        // owned by the system or another program, and saving it would ship a hotkey that only sometimes
-        // fires: the low-level hook sees the key first, but on every path where it stands down -- a
-        // blacklisted foreground, a fullscreen app, a text input that wants the key -- the keystroke
-        // goes to whoever registered the combination. Those go back to their defaults here and the user
-        // is told below, the way the favorites page reports the registration failures of its own rows.
+        // Probe OS-owned chords before persisting them.
         var taken = ProbeGlobalCombinations();
 
         hotkeys.ToggleWindowHotkey = ToggleHotkeyValue;
@@ -437,19 +405,13 @@ public class HotkeySettingsViewModel : ViewModelBase
         hotkeys.OpenFullWindowHotkey = OpenFullWindowHotkey;
         hotkeys.LocalSendSendWindowHotkey = LocalSendSendWindowHotkey;
         hotkeys.StayOpenHotkey = StayOpenHotkey;
-        hotkeys.QuickPanelHotkey = QuickPanelHotkey;
-        hotkeys.QuickPanelAlternateHotkey = QuickPanelAlternateHotkey;
-        hotkeys.QuickPanelMouseRightHold = QuickPanelMouseRightHold;
-        hotkeys.QuickPanelMouseCircle = QuickPanelMouseCircle;
-        hotkeys.QuickPanelRightHoldMilliseconds = QuickPanelRightHoldMilliseconds;
-        hotkeys.QuickPanelMouseAllowDesktop = QuickPanelMouseAllowDesktop;
+        hotkeys.QuickPanelMouseAllowDesktop = QuickPanelWake.AllowDesktop;
         hotkeys.ClipboardQuickPasteSlots = ClipboardQuickPasteSlots;
         hotkeys.QuickSwitchBarEnabled = QuickSwitchBarEnabled;
         hotkeys.QuickPanelMouseAllowedProcesses = MouseWakeWhitelist.ToSettingsList();
-        hotkeys.QuickPanelWakeBindings = useBindings ? QuickPanelWake.Export()
-            : QuickPanelWakeBindings.Get(hotkeys).Select(b => b.Copy()).ToList();
         if (useBindings)
         {
+            hotkeys.QuickPanelWakeBindings = QuickPanelWake.Export();
             var keys = hotkeys.QuickPanelWakeBindings.Where(b => b.Enabled && b.Kind == QuickPanelWakeKind.Keyboard).ToList();
             hotkeys.QuickPanelHotkey = keys.FirstOrDefault()?.Key ?? "";
             hotkeys.QuickPanelAlternateHotkey = keys.Skip(1).FirstOrDefault()?.Key ?? "";
@@ -457,6 +419,15 @@ public class HotkeySettingsViewModel : ViewModelBase
             hotkeys.QuickPanelMouseRightHold = hold != null;
             hotkeys.QuickPanelRightHoldMilliseconds = hold?.HoldMilliseconds ?? 600;
             hotkeys.QuickPanelMouseCircle = hotkeys.QuickPanelWakeBindings.Any(b => b.Enabled && b.Kind == QuickPanelWakeKind.Circle);
+        }
+
+        else
+        {
+            var defaults = new HotkeyPageSettings();
+            hotkeys.QuickPanelHotkey = ProbeGlobalCombination(hotkeys.QuickPanelHotkey, defaults.QuickPanelHotkey, taken);
+            hotkeys.QuickPanelAlternateHotkey = ProbeGlobalCombination(hotkeys.QuickPanelAlternateHotkey, defaults.QuickPanelAlternateHotkey, taken);
+            hotkeys.QuickPanelRightHoldMilliseconds = Math.Clamp(hotkeys.QuickPanelRightHoldMilliseconds, 300, 2000);
+            hotkeys.QuickPanelWakeBindings = QuickPanelWakeBindings.Get(hotkeys).ToList();
         }
 
         hotkeys.QuickNavigationHotkey = QuickNavigationHotkey;
@@ -478,11 +449,8 @@ public class HotkeySettingsViewModel : ViewModelBase
         }
         hotkeys.PluginActionHotkeys = pluginActionHotkeys;
 
-        // The settings owner saves every page first, then tells the Hook to reload the persisted file.
-
         if (taken.Count > 0)
         {
-            // Shown after the save, so the card reports what was done rather than what is about to be.
             NotificationService.Show(new NotificationRequest
             {
                 Id = "settings-global-hotkey-taken",
@@ -495,16 +463,6 @@ public class HotkeySettingsViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// Probes the four hook-processed global hotkeys, resetting each one the OS refuses to its default
-    /// -- on these very properties, which the assignments in <see cref="Apply"/> then save -- and
-    /// returning the display text of the refused combinations.
-    /// </summary>
-    /// <remarks>
-    /// A bare modifier or explicit double-tap gesture registers nothing with the OS, so it cannot be
-    /// taken; an unparsable value is left alone, for the same reason the recorder would not have
-    /// produced one.
-    /// </remarks>
     internal List<string> ProbeGlobalCombinations()
     {
         var defaults = new HotkeyPageSettings();
@@ -512,11 +470,6 @@ public class HotkeySettingsViewModel : ViewModelBase
 
         ToggleHotkeyValue = ProbeGlobalCombination(ToggleHotkeyValue, defaults.ToggleWindowHotkey, taken);
         QuickSwitchComboHotkey = ProbeGlobalCombination(QuickSwitchComboHotkey, defaults.QuickSwitchHotkey, taken);
-        if (!QuickPanelWake.IsDirty && _userSettings.Hotkeys.QuickPanelWakeBindings == null)
-        {
-            QuickPanelHotkey = ProbeGlobalCombination(QuickPanelHotkey, defaults.QuickPanelHotkey, taken);
-            QuickPanelAlternateHotkey = ProbeGlobalCombination(QuickPanelAlternateHotkey, defaults.QuickPanelAlternateHotkey, taken);
-        }
         QuickNavigationHotkey = ProbeGlobalCombination(QuickNavigationHotkey, defaults.QuickNavigationHotkey, taken);
         ClipboardPanelHotkey = ProbeGlobalCombination(ClipboardPanelHotkey, defaults.ClipboardPanelHotkey, taken);
         return taken;

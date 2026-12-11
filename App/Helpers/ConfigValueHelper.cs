@@ -63,7 +63,7 @@ public static class ConfigValueHelper
                 {
                     return Convert.ToInt32(val);
                 }
-                catch { }
+                catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException) { }
             }
         }
         return val;

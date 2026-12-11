@@ -24,7 +24,7 @@
                  button used for its Move Up/Down actions, but defined locally rather than shared across
                  UserControls, matching how SettingsTextBox is page-local elsewhere in this settings area. -->
             <DataTemplate x:Key="QuickNavItemTemplate">
-                <Border BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="0,0,0,1" Padding="0,9">
+                <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1" Padding="0,9">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -73,10 +73,8 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <Expander Style="{DynamicResource SettingsDetailsExpander}">
-            <TextBlock Style="{DynamicResource SettingsHintText}" Margin="0,6,0,0"
-                       Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[General_QuickNavHint]}"/>
-        </Expander>
+        <TextBlock Style="{DynamicResource SettingsHintText}" Margin="0,4,0,8"
+                   Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[General_QuickNavHint]}"/>
 
         <Border Style="{StaticResource SettingsCard}">
             <StackPanel>

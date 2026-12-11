@@ -438,4 +438,20 @@ public sealed class ClipboardStoreTests
         Assert.AreEqual(pinnedEntry.Id, entries[0].Id);
         Assert.IsTrue(entries[0].Pinned);
     }
+
+    [TestMethod]
+    public async Task AddAsync_ExceedingStorageCap_EvictsOldestUnpinnedAndKeepsPinned()
+    {
+        var store = CreateStore();
+        await store.InitializeAsync();
+        var pinned = await store.AddAsync(new ClipboardEntryDraft(ClipboardEntryKind.Text, new string('p', 120)), "App", "T", 200, 200000, maxStorageBytes: 150);
+        await store.SetPinnedAsync(pinned!.Id, true);
+        var older = await store.AddAsync(new ClipboardEntryDraft(ClipboardEntryKind.Text, new string('a', 100)), "App", "T", 200, 200000, maxStorageBytes: 150);
+        var newer = await store.AddAsync(new ClipboardEntryDraft(ClipboardEntryKind.Text, new string('b', 100)), "App", "T", 200, 200000, maxStorageBytes: 150);
+
+        var entries = await store.GetEntriesAsync();
+        Assert.IsTrue(entries.Any(e => e.Id == pinned.Id));
+        Assert.IsTrue(entries.Any(e => e.Id == newer!.Id));
+        Assert.IsFalse(entries.Any(e => e.Id == older!.Id));
+    }
 }

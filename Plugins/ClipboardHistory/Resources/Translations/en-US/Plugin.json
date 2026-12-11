@@ -87,5 +87,7 @@
   "ClipboardHistory_PanelImportDone": "History imported",
   "ClipboardHistory_Config_ImageRetentionLabel": "Image retention",
   "ClipboardHistory_Config_ImageRetentionDesc": "Screenshots and images age on their own window: unpinned images older than this are cleared automatically (text and files follow the setting above).",
-  "ClipboardHistory_Config_Retention14": "14 days"
+  "ClipboardHistory_Config_Retention14": "14 days",
+  "ClipboardHistory_Config_MaxStorageLabel": "Maximum storage (MB)",
+  "ClipboardHistory_Config_MaxStorageDesc": "Maximum local storage used by unpinned history (text and images). Default 100 MB (range 10-2048 MB); oldest unpinned entries are evicted automatically when exceeded."
 }

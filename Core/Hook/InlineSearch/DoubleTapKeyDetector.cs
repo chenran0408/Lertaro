@@ -35,12 +35,4 @@ internal sealed class DoubleTapKeyDetector(uint intervalMilliseconds = 320)
         _armed = false;
         _keyDown = false;
     }
-
-    internal void Reset()
-    {
-        _armed = false;
-        _keyDown = false;
-        _key = 0;
-        _firstTapTime = 0;
-    }
 }

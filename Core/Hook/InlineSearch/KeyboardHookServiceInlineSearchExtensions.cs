@@ -3,13 +3,9 @@ using System.Text;
 
 namespace Lertaro.Core.Hook.InlineSearch;
 
-// Raw key-code-to-inline-search-event translation, split out of KeyboardHookService.cs (extension
-// methods, matching TreeBuilder's own Checkpoint/Diff extension split) to keep that file under the
-// project's line limit. Needs broad access to the hook service's settings/tracker/context-menu-grace
-// state, which is why those fields are `internal` on KeyboardHookService rather than `private`.
 internal static class KeyboardHookServiceInlineSearchExtensions
 {
-    internal static bool HandleInlineSearchKeys(this KeyboardHookService service, int vkCode, KeyboardNativeMethods.KBDLLHOOKSTRUCT hookStruct, IntPtr fgHwnd)
+    internal static bool HandleInlineSearchKeys(this KeyboardHookService service, int vkCode, KeyboardNativeMethods.KBDLLHOOKSTRUCT hookStruct, IntPtr fgHwnd, uint threadId, uint fgPid)
     {
         // A synthesized key event (SendInput/keybd_event) from some other process -- e.g. a
         // third-party automation tool's own virtual-key hotkey scheme (reported: Quicker's Right-Ctrl
@@ -22,7 +18,6 @@ internal static class KeyboardHookServiceInlineSearchExtensions
         }
 
         var targetFocus = fgHwnd;
-        var threadId = KeyboardNativeMethods.GetWindowThreadProcessId(fgHwnd, out var fgPid);
         var guiInfo = new KeyboardNativeMethods.GUITHREADINFO
         {
             cbSize = Marshal.SizeOf<KeyboardNativeMethods.GUITHREADINFO>()
@@ -65,7 +60,7 @@ internal static class KeyboardHookServiceInlineSearchExtensions
         KeyboardNativeMethods.GetClassName(targetFocus, sbClass, sbClass.Capacity);
         var className = sbClass.ToString();
 
-        var processName = ForegroundProcessGate.GetProcessNameWithoutExtension(fgPid);
+        var processName = ProcessNameResolver.GetNameWithoutExtension(fgPid);
 
         // Guarded rather than left to Logger.Log's own level check: this runs for every key pressed outside
         // a recognised text box, and string.Format would build the message even with Debug logging off.

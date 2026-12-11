@@ -162,7 +162,7 @@
                     </Border>
                 </StackPanel>
             </WrapPanel>
-            <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,0,0,15"/>
+            <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,0,0,15"/>
         </StackPanel>
 
         <Grid Grid.Row="1">

@@ -17,7 +17,6 @@ public sealed class HotkeySettingsViewModelTests
         // The other three default to real combinations, which an always-taken stub would report;
         // emptied here so each test answers for exactly the property it sets.
         vm.QuickSwitchComboHotkey = string.Empty;
-        vm.QuickPanelHotkey = string.Empty;
         vm.ClipboardPanelHotkey = string.Empty;
         return vm;
     }
@@ -26,12 +25,12 @@ public sealed class HotkeySettingsViewModelTests
     public void ATakenCombination_IsResetToItsDefaultAndReported()
     {
         var vm = CreateViewModel((_, _) => true);
-        vm.QuickPanelHotkey = "Alt+Space";
+        vm.QuickSwitchComboHotkey = "Alt+Space";
 
         var taken = vm.ProbeGlobalCombinations();
 
         CollectionAssert.Contains(taken, "Alt+Space");
-        Assert.AreEqual("Ctrl+F2", vm.QuickPanelHotkey);
+        Assert.AreEqual(new HotkeyPageSettings().QuickSwitchHotkey, vm.QuickSwitchComboHotkey);
     }
 
     [TestMethod]

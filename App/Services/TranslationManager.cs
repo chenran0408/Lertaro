@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Lertaro.Core;
@@ -32,13 +33,7 @@ public class TranslationManager : INotifyPropertyChanged
             if (!string.IsNullOrEmpty(settings.PreferredLanguage))
             {
                 _currentCulture = settings.PreferredLanguage;
-                try
-                {
-                    var ci = new System.Globalization.CultureInfo(_currentCulture);
-                    System.Globalization.CultureInfo.CurrentUICulture = ci;
-                    System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = ci;
-                }
-                catch { }
+                ApplyUiCulture(_currentCulture);
             }
         }
         catch (Exception ex)
@@ -58,13 +53,7 @@ public class TranslationManager : INotifyPropertyChanged
             if (_currentCulture != value)
             {
                 _currentCulture = value;
-                try
-                {
-                    var ci = new System.Globalization.CultureInfo(value);
-                    System.Globalization.CultureInfo.CurrentUICulture = ci;
-                    System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = ci;
-                }
-                catch { }
+                ApplyUiCulture(value);
                 if (System.Windows.Application.Current is { } app)
                     AppTypography.UpdateLanguage(app.Resources, value);
                 ReloadTranslations();
@@ -73,6 +62,15 @@ public class TranslationManager : INotifyPropertyChanged
                 OnPropertyChanged("Item[]");
             }
         }
+    }
+
+    private static void ApplyUiCulture(string name)
+    {
+        CultureInfo culture;
+        try { culture = CultureInfo.GetCultureInfo(name); }
+        catch (CultureNotFoundException) { return; } // A saved or plugin-provided name can be unknown to Windows.
+        CultureInfo.CurrentUICulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
     }
 
     /// <summary>

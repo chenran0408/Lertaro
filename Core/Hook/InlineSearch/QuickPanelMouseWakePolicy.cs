@@ -11,7 +11,7 @@ internal static class QuickPanelMouseWakePolicy
             if (handle == 0) return default;
             if (handle == Handle && unchecked(time - Time) < 250) return this;
             ExplorerNativeHooks.GetWindowThreadProcessId(handle, out var pid);
-            return new(handle, time, pid == 0 ? null : ForegroundProcessGate.GetProcessNameWithoutExtension(pid),
+            return new(handle, time, pid == 0 ? null : ProcessNameResolver.GetNameWithoutExtension(pid),
                 checkDesktop && ExplorerNativeHooks.IsDesktopWindow(handle, out _));
         }
     }

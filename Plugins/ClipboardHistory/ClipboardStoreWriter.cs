@@ -11,7 +11,7 @@ namespace Lertaro.Plugins.ClipboardHistory;
 internal static class ClipboardStoreWriter
 {
     public static ClipboardEntry? Add(ClipboardDatabase database, ClipboardEntryDraft draft,
-        string sourceProcess, string sourceWindowTitle, int maxEntries, int maxTextLength)
+        string sourceProcess, string sourceWindowTitle, int maxEntries, int maxTextLength, long maxStorageBytes = 0)
     {
         maxEntries = Math.Max(0, maxEntries);
         var content = draft.Kind == ClipboardEntryKind.Text
@@ -49,6 +49,8 @@ internal static class ClipboardStoreWriter
         }
 
         var trimmedImages = TrimUnpinned(connection, transaction, maxEntries, 0, 0);
+        if (maxStorageBytes > 0)
+            trimmedImages.AddRange(ClipboardStoreSupport.TrimStorageCap(connection, transaction, database.ImagesDirectory, maxStorageBytes));
         transaction.Commit();
         UnlinkImages(database.ImagesDirectory, trimmedImages);
 
@@ -88,12 +90,14 @@ internal static class ClipboardStoreWriter
         UnlinkImages(database.ImagesDirectory, images);
     }
 
-    public static void Trim(ClipboardDatabase database, int maxEntries, int retentionDays, int imageRetentionDays)
+    public static void Trim(ClipboardDatabase database, int maxEntries, int retentionDays, int imageRetentionDays, long maxStorageBytes = 0)
     {
         using var connection = database.OpenConnection();
         using var transaction = connection.BeginTransaction();
         var images = TrimUnpinned(connection, transaction, Math.Max(0, maxEntries),
             Math.Max(0, retentionDays), Math.Max(0, imageRetentionDays));
+        if (maxStorageBytes > 0)
+            images.AddRange(ClipboardStoreSupport.TrimStorageCap(connection, transaction, database.ImagesDirectory, maxStorageBytes));
         transaction.Commit();
         UnlinkImages(database.ImagesDirectory, images);
     }

@@ -17,13 +17,7 @@ public static class HotkeyActionTrigger
 
         // Act on the whole selection (the full window supports multi-select); fall back to the
         // single active result for the quick/inline windows.
-        var selection = new List<AppSearchResult>();
-        try
-        {
-            foreach (var obj in window.LstResults.SelectedItems)
-                if (obj is AppSearchResult r) selection.Add(r);
-        }
-        catch { }
+        var selection = window.LstResults.SelectedItems.OfType<AppSearchResult>().ToList();
         if (selection.Count == 0) selection.Add(result);
 
         var windowType = GetWindowType(window);

@@ -32,8 +32,9 @@ public sealed class ClipboardSettingsTests
     {
         Assert.IsTrue(ClipboardSettings.Enabled);
         Assert.AreEqual("cb", ClipboardSettings.TriggerKeyword);
-        Assert.AreEqual(500, ClipboardSettings.MaxEntries);
-        Assert.AreEqual(1000000, ClipboardSettings.MaxTextLength);
+        Assert.AreEqual(200, ClipboardSettings.MaxEntries);
+        Assert.AreEqual(200000, ClipboardSettings.MaxTextLength);
+        Assert.AreEqual(100, ClipboardSettings.MaxStorageMB);
         Assert.AreEqual("keepass,keepassxc,1password,bitwarden,enpass", ClipboardSettings.ExcludedProcesses);
     }
 
@@ -71,6 +72,19 @@ public sealed class ClipboardSettingsTests
 
         _settings["MaxEntries"] = -50;
         Assert.AreEqual(1, ClipboardSettings.MaxEntries);
+
+        _settings["MaxEntries"] = 99999;
+        Assert.AreEqual(2000, ClipboardSettings.MaxEntries);
+    }
+
+    [TestMethod]
+    public void MaxStorageMB_ClampedBetweenTenAndCap()
+    {
+        _settings["MaxStorageMB"] = 1;
+        Assert.AreEqual(10, ClipboardSettings.MaxStorageMB);
+
+        _settings["MaxStorageMB"] = 99999;
+        Assert.AreEqual(2048, ClipboardSettings.MaxStorageMB);
     }
 
     [TestMethod]
@@ -91,15 +105,17 @@ public sealed class ClipboardSettingsTests
     {
         var fields = ClipboardSettings.CreateSchema().Fields;
 
-        Assert.HasCount(8, fields);
+        Assert.HasCount(9, fields);
         Assert.AreEqual(ConfigFieldType.Boolean, Field(fields, "Enabled").FieldType);
         Assert.AreEqual(true, Field(fields, "Enabled").DefaultValue);
         Assert.AreEqual(ConfigFieldType.Text, Field(fields, "TriggerKeyword").FieldType);
         Assert.AreEqual("cb", Field(fields, "TriggerKeyword").DefaultValue);
         Assert.AreEqual(ConfigFieldType.Integer, Field(fields, "MaxEntries").FieldType);
-        Assert.AreEqual(500, Field(fields, "MaxEntries").DefaultValue);
+        Assert.AreEqual(200, Field(fields, "MaxEntries").DefaultValue);
         Assert.AreEqual(ConfigFieldType.Integer, Field(fields, "MaxTextLength").FieldType);
-        Assert.AreEqual(1000000, Field(fields, "MaxTextLength").DefaultValue);
+        Assert.AreEqual(200000, Field(fields, "MaxTextLength").DefaultValue);
+        Assert.AreEqual(ConfigFieldType.Integer, Field(fields, "MaxStorageMB").FieldType);
+        Assert.AreEqual(100, Field(fields, "MaxStorageMB").DefaultValue);
         Assert.AreEqual(ConfigFieldType.Text, Field(fields, "ExcludedProcesses").FieldType);
         Assert.AreEqual("keepass,keepassxc,1password,bitwarden,enpass", Field(fields, "ExcludedProcesses").DefaultValue);
         Assert.AreEqual(ConfigFieldType.Choice, Field(fields, "RetentionDays").FieldType);

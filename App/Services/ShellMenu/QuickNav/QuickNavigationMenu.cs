@@ -214,7 +214,7 @@ public static class QuickNavigationMenu
                     PluginPerformanceMonitor.Measure(provider, provider.ClearSession);
                 _ = Task.Delay(100).ContinueWith(_ =>
                 {
-                    try { ShellIconHelper.ClearCache(); } catch { }
+                    ShellIconHelper.ClearCache();
                     IdleWorkingSetTrimmer.RequestTrim();
                 });
             }

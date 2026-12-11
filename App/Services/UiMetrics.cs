@@ -174,16 +174,17 @@ public static class UiMetrics
     public static void ApplyScaleFromSettings()
     {
         var settings = UserSettings.Load();
-        try { UpdateScaleFromSearchBarHeight(settings.SearchWindow.SearchBarHeight); }
-        catch { /* fall back to current scale */ }
-        try { PreviewWindowWidth = settings.PreviewWindow.Width; }
-        catch { /* fall back to current preview width */ }
-        try { PreviewWindowHeight = settings.PreviewWindow.Height; }
-        catch { /* fall back to current preview height */ }
-        try { MainWindowWidth = settings.MainWindow.Width; }
-        catch { /* fall back to current main window width */ }
-        try { MainWindowHeight = settings.MainWindow.Height; }
-        catch { /* fall back to current main window height */ }
+        if (settings.SearchWindow is { } search) UpdateScaleFromSearchBarHeight(search.SearchBarHeight);
+        if (settings.PreviewWindow is { } preview)
+        {
+            PreviewWindowWidth = preview.Width;
+            PreviewWindowHeight = preview.Height;
+        }
+        if (settings.MainWindow is { } main)
+        {
+            MainWindowWidth = main.Width;
+            MainWindowHeight = main.Height;
+        }
     }
 
     // ── Base metrics (used everywhere by default: inline window, full window, action menu) ──

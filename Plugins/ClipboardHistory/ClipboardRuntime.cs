@@ -90,7 +90,8 @@ internal sealed class ClipboardRuntime : IDisposable
         {
             Directory.CreateDirectory(_imagesDirectory!);
             await _store!.InitializeAsync().ConfigureAwait(false);
-            await _store.TrimAsync(ClipboardSettings.MaxEntries, ClipboardSettings.RetentionDays, ClipboardSettings.ImageRetentionDays).ConfigureAwait(false);
+            await _store.TrimAsync(ClipboardSettings.MaxEntries, ClipboardSettings.RetentionDays,
+                ClipboardSettings.ImageRetentionDays, ClipboardSettings.MaxStorageBytes).ConfigureAwait(false);
             Publish(await _store.GetEntriesAsync(includeHtml: false).ConfigureAwait(false));
             if (!_stopping && ClipboardSettings.Enabled) _monitor!.Start();
         }
@@ -117,7 +118,7 @@ internal sealed class ClipboardRuntime : IDisposable
                 await MutateAsync(async store =>
                 {
                     await store.TrimAsync(ClipboardSettings.MaxEntries, ClipboardSettings.RetentionDays,
-                        ClipboardSettings.ImageRetentionDays).ConfigureAwait(false);
+                        ClipboardSettings.ImageRetentionDays, ClipboardSettings.MaxStorageBytes).ConfigureAwait(false);
                     Publish(await store.GetEntriesAsync(includeHtml: false).ConfigureAwait(false));
                 }).ConfigureAwait(false);
             }
@@ -140,9 +141,10 @@ internal sealed class ClipboardRuntime : IDisposable
             if (ClipboardSettings.Enabled) _monitor?.Start();
             else _monitor?.Stop();
         }
-        if (key is "MaxEntries" or "RetentionDays" or "ImageRetentionDays") _ = MutateAsync(async store =>
+        if (key is "MaxEntries" or "RetentionDays" or "ImageRetentionDays" or "MaxStorageMB") _ = MutateAsync(async store =>
         {
-            await store.TrimAsync(ClipboardSettings.MaxEntries, ClipboardSettings.RetentionDays, ClipboardSettings.ImageRetentionDays).ConfigureAwait(false);
+            await store.TrimAsync(ClipboardSettings.MaxEntries, ClipboardSettings.RetentionDays,
+                ClipboardSettings.ImageRetentionDays, ClipboardSettings.MaxStorageBytes).ConfigureAwait(false);
             Publish(await store.GetEntriesAsync(includeHtml: false).ConfigureAwait(false));
         });
     }
@@ -156,7 +158,7 @@ internal sealed class ClipboardRuntime : IDisposable
             var draft = await ClipboardImageIngest.BuildDraftAsync(capture, _imagesDirectory!).ConfigureAwait(false);
             if (draft == null) return;
             var entry = await store.AddAsync(draft, capture.SourceProcess, capture.SourceWindowTitle,
-                ClipboardSettings.MaxEntries, ClipboardSettings.MaxTextLength).ConfigureAwait(false);
+                ClipboardSettings.MaxEntries, ClipboardSettings.MaxTextLength, ClipboardSettings.MaxStorageBytes).ConfigureAwait(false);
             if (entry == null) return;
             _sources[entry.Id] = new SourceWindow(capture.SourceWindow, capture.SourceProcessId, capture.SourceProcessStartedAtTicks);
             Publish(ClipEntries(Entries.Where(item => item.Id != entry.Id).Append(entry with { Html = string.Empty }), ClipboardSettings.MaxEntries));

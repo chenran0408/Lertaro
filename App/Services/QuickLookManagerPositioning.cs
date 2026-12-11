@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media.Animation;
+using Lertaro.Core;
 using Lertaro.App.Services.AppWindow;
 
 namespace Lertaro.App.Services;
@@ -17,41 +18,37 @@ public partial class QuickLookManager
         if (computed == null) return;
         var rect = computed.Value;
 
-        try
+        _window.Width = _sessionWidth ?? rect.OuterWidth;
+        _window.Height = _sessionHeight ?? rect.OuterHeight;
+
+        // Clear any still-running/held slide-in animation before touching Left directly -- WPF keeps
+        // an animated dependency property pinned to the animation's value until the clock is cleared,
+        // so a bare assignment here would silently be ignored while one is active.
+        _window.BeginAnimation(Window.LeftProperty, null);
+        _window.Top = _sessionTop ?? rect.OuterTop;
+
+        if (_sessionLeft.HasValue)
         {
-            _window.Width = _sessionWidth ?? rect.OuterWidth;
-            _window.Height = _sessionHeight ?? rect.OuterHeight;
-
-            // Clear any still-running/held slide-in animation before touching Left directly -- WPF keeps
-            // an animated dependency property pinned to the animation's value until the clock is cleared,
-            // so a bare assignment here would silently be ignored while one is active.
-            _window.BeginAnimation(Window.LeftProperty, null);
-            _window.Top = _sessionTop ?? rect.OuterTop;
-
-            if (_sessionLeft.HasValue)
-            {
-                _window.Left = _sessionLeft.Value;
-            }
-            else if (animate)
-            {
-                // Slide out like a drawer: start just short of the resting spot, on the side it docked
-                // to, and ease out to it -- rather than just snapping into place.
-                const double SlideDistance = 40;
-                var startLeft = rect.DockedRight ? rect.OuterLeft - SlideDistance : rect.OuterLeft + SlideDistance;
-                _window.Left = startLeft;
-
-                var slideIn = new DoubleAnimation(startLeft, rect.OuterLeft, TimeSpan.FromMilliseconds(180))
-                {
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-                };
-                _window.BeginAnimation(Window.LeftProperty, slideIn);
-            }
-            else
-            {
-                _window.Left = rect.OuterLeft;
-            }
+            _window.Left = _sessionLeft.Value;
         }
-        catch { }
+        else if (animate)
+        {
+            // Slide out like a drawer: start just short of the resting spot, on the side it docked
+            // to, and ease out to it -- rather than just snapping into place.
+            const double SlideDistance = 40;
+            var startLeft = rect.DockedRight ? rect.OuterLeft - SlideDistance : rect.OuterLeft + SlideDistance;
+            _window.Left = startLeft;
+
+            var slideIn = new DoubleAnimation(startLeft, rect.OuterLeft, TimeSpan.FromMilliseconds(180))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            };
+            _window.BeginAnimation(Window.LeftProperty, slideIn);
+        }
+        else
+        {
+            _window.Left = rect.OuterLeft;
+        }
     }
 
     // Externally-rendered previews own their own window and content geometry. Keep the established extra
@@ -80,7 +77,10 @@ public partial class QuickLookManager
         var height = (int)Math.Round(rect.VisibleHeight / rect.DpiScale);
 
         try { _window.NotifyExternalPreviewBounds(left, top, width, height); }
-        catch { }
+        catch (Exception ex)
+        {
+            Logger.Log($"[QuickLook] External preview positioning failed: {ex.Message}", LogLevel.Warn);
+        }
     }
 
     // Visible* describes the main window's full glass surface. ContentMargin is zero for this window,

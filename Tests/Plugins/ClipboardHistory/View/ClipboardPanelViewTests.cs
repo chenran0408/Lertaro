@@ -142,6 +142,34 @@ public sealed class ClipboardPanelViewTests
         finally { FuzzyMatchService.IsMatchFunc = oldMatcher; }
     }
 
+    [STATestMethod, DoNotParallelize]
+    public void HighlightTextBlock_RapidTextAndQueryRecycling_DoesNotCrash()
+    {
+        var oldMask = FuzzyMatchService.GetHighlightMaskFunc;
+        FuzzyMatchService.GetHighlightMaskFunc = (text, query) =>
+        {
+            var idx = text.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return new bool[text.Length];
+            var mask = new bool[text.Length];
+            Array.Fill(mask, true, idx, query.Length);
+            return mask;
+        };
+        try
+        {
+            var block = new HighlightTextBlock();
+            for (var i = 0; i < 40; i++)
+            {
+                block.Text = $"Clipboard entry {i} sample text";
+                block.Query = i % 2 == 0 ? "entry" : string.Empty;
+                block.Measure(new Size(260, 40));
+            }
+            block.Query = string.Empty;
+            block.Text = "Final plain text";
+            Assert.AreEqual("Final plain text", block.Text);
+        }
+        finally { FuzzyMatchService.GetHighlightMaskFunc = oldMask; }
+    }
+
     private static void WaitForFilter(ClipboardPanelView panel)
     {
         var frame = new DispatcherFrame();

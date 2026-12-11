@@ -104,7 +104,7 @@
                     </Border>
                 </StackPanel>
             </WrapPanel>
-            <Border Height="1" Background="{DynamicResource ControlBorderBrush}" Margin="0,0,0,15"/>
+            <Border Height="1" Background="{DynamicResource SeparatorBrush}" Margin="0,0,0,15"/>
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -123,10 +123,8 @@
                     </StackPanel.Style>
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Expander Style="{DynamicResource SettingsDetailsExpander}">
-                                <TextBlock Style="{DynamicResource SettingsHintText}" Margin="0,6,0,0"
-                                           Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_PathCardDesc]}"/>
-                            </Expander>
+                            <TextBlock Style="{DynamicResource SettingsHintText}" Margin="0,4,0,8"
+                                       Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_PathCardDesc]}"/>
                             <DockPanel Margin="0,0,0,10">
                                 <Button DockPanel.Dock="Right"
                                         Content="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_AddBtn]}"
@@ -135,7 +133,11 @@
                                 <TextBox Style="{StaticResource RuleTextBox}"
                                          Text="{Binding Exclusions.NewExcludedPath, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_TabPath]}"
-                                         AutomationProperties.HelpText="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_PathCardDesc]}"/>
+                                         AutomationProperties.HelpText="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_PathCardDesc]}">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding Exclusions.AddPathCommand}"/>
+                                    </TextBox.InputBindings>
+                                </TextBox>
                             </DockPanel>
                             <ItemsControl ItemsSource="{Binding Exclusions.ExcludedPaths}" ItemTemplate="{StaticResource RuleItemTemplate}"/>
                             <Expander Margin="0,12,0,0" Foreground="{DynamicResource TextPrimary}"
@@ -171,10 +173,8 @@
                     </StackPanel.Style>
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Expander Style="{DynamicResource SettingsDetailsExpander}">
-                                <TextBlock Style="{DynamicResource SettingsHintText}" Margin="0,6,0,0"
-                                           Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_GlobCardDesc]}"/>
-                            </Expander>
+                            <TextBlock Style="{DynamicResource SettingsHintText}" Margin="0,4,0,8"
+                                       Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_GlobCardDesc]}"/>
                             <DockPanel Margin="0,0,0,10">
                                 <Button DockPanel.Dock="Right"
                                         Content="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_AddBtn]}"
@@ -183,7 +183,11 @@
                                 <TextBox Style="{StaticResource RuleTextBox}"
                                          Text="{Binding Exclusions.NewIgnoredGlob, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_TabGlob]}"
-                                         AutomationProperties.HelpText="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_GlobCardDesc]}"/>
+                                         AutomationProperties.HelpText="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_GlobCardDesc]}">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding Exclusions.AddGlobCommand}"/>
+                                    </TextBox.InputBindings>
+                                </TextBox>
                             </DockPanel>
                             <ItemsControl ItemsSource="{Binding Exclusions.IgnoredGlobs}" ItemTemplate="{StaticResource GlobItemTemplate}"/>
                             <Expander Margin="0,12,0,0" Foreground="{DynamicResource TextPrimary}"
@@ -219,10 +223,8 @@
                     </StackPanel.Style>
                     <Border Style="{StaticResource SettingsCard}">
                         <StackPanel>
-                            <Expander Style="{DynamicResource SettingsDetailsExpander}">
-                                <TextBlock Style="{DynamicResource SettingsHintText}" Margin="0,6,0,0"
-                                           Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_RegexCardDesc]}"/>
-                            </Expander>
+                            <TextBlock Style="{DynamicResource SettingsHintText}" Margin="0,4,0,8"
+                                       Text="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_RegexCardDesc]}"/>
                             <DockPanel Margin="0,0,0,10">
                                 <Button DockPanel.Dock="Right"
                                         Content="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_AddBtn]}"
@@ -231,7 +233,11 @@
                                 <TextBox Style="{StaticResource RuleTextBox}"
                                          Text="{Binding Exclusions.NewIgnoredRegex, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_TabRegex]}"
-                                         AutomationProperties.HelpText="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_RegexCardDesc]}"/>
+                                         AutomationProperties.HelpText="{Binding Source={x:Static services:TranslationManager.Instance}, Path=[Exclusions_RegexCardDesc]}">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding Exclusions.AddRegexCommand}"/>
+                                    </TextBox.InputBindings>
+                                </TextBox>
                             </DockPanel>
                             <ItemsControl ItemsSource="{Binding Exclusions.IgnoredRegexes}" ItemTemplate="{StaticResource RegexItemTemplate}"/>
                             <Expander Margin="0,12,0,0" Foreground="{DynamicResource TextPrimary}"

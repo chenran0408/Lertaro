@@ -300,7 +300,7 @@ public partial class SearchWindow : Views.Controls.AppWindow, ISearchWindow, IHa
         _ = Task.Run(async () =>
         {
             await Task.Delay(100);
-            try { ShellIconHelper.ClearCache(); } catch { }
+            ShellIconHelper.ClearCache();
             try { PathCacheMaintenance.ClearAllPathCaches(); } catch { }
         });
 

@@ -152,15 +152,11 @@ public class MouseHookService : IDisposable
         {
             if (nCode >= 0)
             {
-                if (_panelGestures != null)
-                {
-                    var data = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
-                    if (data.dwExtraInfo != (nint)QuickPanelMouseGestureHook.ReplayMarker
-                        && _panelGestures.Process((int)wParam, data.pt.x, data.pt.y, data.time, data.mouseData)) return (nint)1;
-                }
+                var hookStruct = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
+                if (_panelGestures != null && hookStruct.dwExtraInfo != (nint)QuickPanelMouseGestureHook.ReplayMarker
+                    && _panelGestures.Process((int)wParam, hookStruct.pt.x, hookStruct.pt.y, hookStruct.time, hookStruct.mouseData)) return (nint)1;
                 if (wParam == (IntPtr)WM_LBUTTONDOWN)
                 {
-                    var hookStruct = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
                     var clickTime = (int)hookStruct.time;
                     var doubleClickTime = (int)GetDoubleClickTime();
                     var dx = Math.Abs(hookStruct.pt.x - _lastClickX);
@@ -180,12 +176,10 @@ public class MouseHookService : IDisposable
                 }
                 else if (wParam == (IntPtr)WM_MBUTTONDOWN)
                 {
-                    var hookStruct = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
                     OnMouseMiddleClick?.Invoke(hookStruct.pt.x, hookStruct.pt.y);
                 }
                 else if (wParam == (IntPtr)WM_RBUTTONDOWN)
                 {
-                    var hookStruct = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
                     OnRightButtonDown?.Invoke(hookStruct.time);
                     OnMouseClick?.Invoke(hookStruct.pt.x, hookStruct.pt.y);
                 }

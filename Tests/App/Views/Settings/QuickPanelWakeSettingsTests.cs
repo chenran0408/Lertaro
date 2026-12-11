@@ -66,14 +66,16 @@ public sealed class QuickPanelWakeSettingsTests
     public void AlternateShortcutUsesConflictProbeAndMouseWhitelistDoesNotAffectKeys()
     {
         var settings = new UserSettings();
+        settings.Hotkeys.QuickPanelHotkey = "";
+        settings.Hotkeys.QuickPanelAlternateHotkey = "Alt+Space";
         var vm = new HotkeySettingsViewModel(settings, new BlacklistSettingsViewModel(settings), (_, _) => true);
         try
         {
-            vm.ToggleHotkeyValue = "Ctrl"; vm.QuickPanelHotkey = ""; vm.QuickSwitchComboHotkey = ""; vm.QuickNavigationHotkey = ""; vm.ClipboardPanelHotkey = "";
-            vm.QuickPanelAlternateHotkey = "Alt+Space";
-            var taken = vm.ProbeGlobalCombinations();
-            Assert.HasCount(1, taken); Assert.AreEqual("", vm.QuickPanelAlternateHotkey);
-            Assert.IsTrue(vm.QuickPanelMouseAllowDesktop); Assert.IsFalse(vm.QuickPanelMouseCircle);
+            vm.ToggleHotkeyValue = "Ctrl"; vm.QuickSwitchComboHotkey = ""; vm.QuickNavigationHotkey = ""; vm.ClipboardPanelHotkey = "";
+            vm.Apply();
+            Assert.AreEqual("", settings.Hotkeys.QuickPanelAlternateHotkey);
+            Assert.IsTrue(settings.Hotkeys.QuickPanelMouseAllowDesktop);
+            Assert.IsFalse(settings.Hotkeys.QuickPanelMouseCircle);
         }
         finally { vm.Cleanup(); }
     }

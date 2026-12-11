@@ -129,6 +129,31 @@ public sealed class GlobalHotkeyDetectorTests
     }
 
     [TestMethod]
+    [DataRow(true, false, false)]
+    [DataRow(false, true, false)]
+    [DataRow(false, false, true)]
+    [DataRow(false, false, false)]
+    public void KeyboardHookFavoriteDoubleTapOnlyFiresAndConsumesWhenAllowed(bool blacklisted, bool fullscreenBlocked, bool paused)
+    {
+        var settings = new UserSettings();
+        settings.Favorites = [new FavoriteItemSetting { Hotkey = "DoubleTap:F2" }];
+        using var hook = new KeyboardHookService(new ExplorerTracker(), settings);
+        var fired = new List<int>();
+        hook.OnFavoriteDoubleTapHotkey += fired.Add;
+        const int key = 0x71;
+
+        hook._hotkeyDetector.OnKeyDown(key);
+        Assert.IsFalse(hook.TryHandleFavoriteDoubleTap(key, 100, false, false));
+        hook._hotkeyDetector.OnKeyUp(key);
+        hook._hotkeyDetector.OnKeyDown(key);
+        hook.IsHotkeysDisabledTemporarily = paused;
+
+        var allowed = !blacklisted && !fullscreenBlocked && !paused;
+        Assert.AreEqual(allowed, hook.TryHandleFavoriteDoubleTap(key, 250, blacklisted, fullscreenBlocked));
+        CollectionAssert.AreEqual(allowed ? new[] { 0 } : Array.Empty<int>(), fired);
+    }
+
+    [TestMethod]
     public void FavoriteDoubleTapPassesFirstKeyAndMatchesSecondReleasedPress()
     {
         var settings = new UserSettings();
