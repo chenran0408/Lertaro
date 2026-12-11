@@ -77,6 +77,7 @@ public partial class SettingsWindow : Views.Controls.AppWindow
     public SettingsWindow()
     {
         InitializeComponent();
+        CommandBindings.Add(new CommandBinding(ApplicationCommands.Find, (_, _) => FocusSearchBox()));
         // Menu only. This window has custom chrome, so Alt+Space would drop an OS-drawn box clipped by
         // its own rounded corners, but it is an ordinary window the user opens and is done with, so
         // Alt+F4 stays working.
@@ -141,6 +142,16 @@ public partial class SettingsWindow : Views.Controls.AppWindow
     }), System.Windows.Threading.DispatcherPriority.Background);
 
     private void TxtSettingsSearch_TextChanged(object sender, TextChangedEventArgs e) => this.OnSettingsSearchTextChanged();
+
+    protected override void OnKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || e.Key != Key.Escape || Keyboard.Modifiers != ModifierKeys.None) return;
+        e.Handled = true;
+        if (e.IsRepeat) return;
+        if (TxtSettingsSearch.Text.Length > 0) TxtSettingsSearch.Clear();
+        else Close();
+    }
 
     private void SettingsWindow_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateSidebarLayout(e.NewSize.Width);
 

@@ -182,11 +182,6 @@ internal static class SettingsWindowSearchExtensions
             window.ScrollSelectedResultIntoView();
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape)
-        {
-            window.TxtSettingsSearch.Text = string.Empty;
-            e.Handled = true;
-        }
     }
 
     private static void ScrollSelectedResultIntoView(this SettingsWindow window)

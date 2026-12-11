@@ -64,11 +64,7 @@ public class CustomCommandsInstantProvider : IInstantResultProvider
             yield break;
         }
 
-        var cmds = LoadCommands();
-        if (cmds == null || cmds.Count == 0)
-            yield break;
-
-        foreach (var cmd in cmds)
+        foreach (var cmd in LoadCommands())
         {
             // The keyword has to be the whole first token, matched the same way the host matches it before
             // stripping it from the file search; a bare keyword runs the command with its configured
@@ -143,22 +139,12 @@ public class CustomCommandsInstantProvider : IInstantResultProvider
         // free-form description unrelated to its own Keyword's spelling) -- same situation as
         // Translation's input/output mismatch, so this only highlights a literal keyword occurrence
         // rather than risking a spurious pinyin/alias match against unrelated title text.
-        if (string.IsNullOrEmpty(query)) return null;
-        var parts = query.Split(new[] { ' ' }, 2);
-        var keyword = parts[0];
-        if (text.Contains(keyword, StringComparison.OrdinalIgnoreCase))
-        {
-            var mask = new bool[text.Length];
-            var idx = text.IndexOf(keyword, StringComparison.OrdinalIgnoreCase);
-            if (idx >= 0)
-            {
-                for (var i = idx; i < idx + keyword.Length && i < mask.Length; i++)
-                {
-                    mask[i] = true;
-                }
-            }
-            return mask;
-        }
-        return null;
+        var keyword = query.TrimStart().Split((char[]?)null, 2)[0];
+        if (keyword.Length == 0) return null;
+        var index = text.IndexOf(keyword, StringComparison.OrdinalIgnoreCase);
+        if (index < 0) return null;
+        var mask = new bool[text.Length];
+        Array.Fill(mask, true, index, keyword.Length);
+        return mask;
     }
 }

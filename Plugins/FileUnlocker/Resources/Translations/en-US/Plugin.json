@@ -11,6 +11,8 @@
   "FileUnlocker_NoProcesses": "No processes are currently using this file.",
   "FileUnlocker_Querying": "Checking file occupation...",
   "FileUnlocker_Detected": "Detected {0} process(es) using this file.",
+  "FileUnlocker_Releasing": "Requesting file release…",
+  "FileUnlocker_ReleaseFailed": "Unable to release the file: {0}",
   "FileUnlocker_QueryFailed": "Unable to query file occupation: {0}",
   "FileUnlocker_Refresh": "Refresh",
   "FileUnlocker_RequestRelease": "Request release"

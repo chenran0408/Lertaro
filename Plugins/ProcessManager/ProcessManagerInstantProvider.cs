@@ -127,16 +127,10 @@ public class ProcessManagerInstantProvider : IInstantResultProvider
         }
     }
 
-    // Lower tier ranks first: 0 = literal process-name match, 1 = literal PID match, 2 = literal
-    // window-title match, 3 = fuzzy/alias fallback on name or title -- the same literal/fuzzy/alias
-    // tiering BrowserDataInstantProvider uses, so e.g. a window titled in Chinese is still reachable by
-    // typing its pinyin, just ranked behind anything that matched literally instead of competing with
-    // it on plain alphabetical order. Returns null when nothing matches at any tier.
-    // windowTitle is often empty (background/non-windowed processes); Contains("", ...) would trivially
-    // match everything, and FuzzyMatchService.IsMatch isn't designed for an empty pattern/text either,
-    // so it's only checked when non-empty.
     internal static int? GetMatchTier(string processName, string pid, string windowTitle, string searchTerm)
     {
+        if (pid == searchTerm)
+            return -1;
         if (processName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
             return 0;
         if (pid.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
@@ -153,19 +147,21 @@ public class ProcessManagerInstantProvider : IInstantResultProvider
 
     internal static int? GetMatchTier(string processName, string pid, IEnumerable<string> windowTitles, string searchTerm)
     {
-        var nameOrPidTier = GetMatchTier(processName, pid, string.Empty, searchTerm);
-        if (nameOrPidTier.HasValue) return nameOrPidTier;
-
-        int? bestTitleTier = null;
+        var bestTier = GetMatchTier(processName, pid, string.Empty, searchTerm);
+        if (bestTier is < 3) return bestTier;
         foreach (var windowTitle in windowTitles)
         {
-            var titleTier = GetMatchTier(processName, pid, windowTitle, searchTerm);
-            if (titleTier.HasValue && (!bestTitleTier.HasValue || titleTier.Value < bestTitleTier.Value))
-                bestTitleTier = titleTier;
+            if (windowTitle.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) return 2;
+            if (bestTier is null && windowTitle.Length > 0 && FuzzyMatchService.IsMatch(searchTerm, windowTitle))
+                bestTier = 3;
         }
 
-        return bestTitleTier;
+        return bestTier;
     }
+
+    internal static string FormatMemory(long bytes) => bytes >= (1L << 30)
+        ? $"{bytes / (double)(1L << 30):0.#} GB"
+        : $"{bytes / (double)(1L << 20):0.#} MB";
 
     public IEnumerable<InstantResultItem> GetInstantResults(string query)
     {
@@ -196,22 +192,18 @@ public class ProcessManagerInstantProvider : IInstantResultProvider
         try
         {
             var windowTitles = GetVisibleWindowTitles();
-            var matches = new List<(Process Process, int Tier)>();
+            var matches = new List<(Process Process, int Pid, string Name, long Memory, int Tier)>();
 
             foreach (var proc in processes)
             {
                 try
                 {
-                    if (string.IsNullOrEmpty(searchTerm))
-                    {
-                        matches.Add((proc, 0));
-                        continue;
-                    }
-
-                    var titles = windowTitles.GetValueOrDefault(proc.Id, []);
-                    var tier = GetMatchTier(proc.ProcessName, proc.Id.ToString(), titles, searchTerm);
+                    var pid = proc.Id;
+                    var name = proc.ProcessName;
+                    var tier = searchTerm.Length == 0 ? 0
+                        : GetMatchTier(name, pid.ToString(), windowTitles.GetValueOrDefault(pid, []), searchTerm);
                     if (tier.HasValue)
-                        matches.Add((proc, tier.Value));
+                        matches.Add((proc, pid, name, proc.WorkingSet64, tier.Value));
                 }
                 catch
                 {
@@ -219,42 +211,20 @@ public class ProcessManagerInstantProvider : IInstantResultProvider
                 }
             }
 
-            // Lower tier first (stronger match), then alphabetically by process name within the same tier.
-            matches.Sort((a, b) =>
-            {
-                var tierCompare = a.Tier.CompareTo(b.Tier);
-                return tierCompare != 0 ? tierCompare : string.Compare(a.Process.ProcessName, b.Process.ProcessName, StringComparison.OrdinalIgnoreCase);
-            });
-
-            // Limit results to 100 items to keep search extremely snappy
-            var results = matches.Select(m => m.Process).Take(100).ToList();
+            var results = matches.OrderBy(m => m.Tier).ThenByDescending(m => m.Memory).ThenBy(m => m.Pid).Take(100);
 
             var pathKey = TranslationService.Get("ProcessManager_Path");
             var windowKey = TranslationService.Get("ProcessManager_Window");
             var items = new List<InstantResultItem>();
 
-            foreach (var proc in results)
+            foreach (var (proc, pid, processName, memory, _) in results)
             {
-                var pid = 0;
-                var processName = "Unknown";
-                var windowTitle = "";
-
-                try
-                {
-                    pid = proc.Id;
-                    processName = proc.ProcessName;
-                    windowTitle = windowTitles.GetValueOrDefault(pid, [])?.FirstOrDefault() ?? string.Empty;
-                }
-                catch
-                {
-                    continue;
-                }
-
+                var windowTitle = windowTitles.GetValueOrDefault(pid)?.FirstOrDefault();
                 var path = GetProcessPath(proc);
-                var title = $"{processName}.exe (PID: {pid})";
+                var title = $"{processName} (PID: {pid}) · {FormatMemory(memory)}";
                 var desc = string.IsNullOrWhiteSpace(windowTitle)
                     ? $"{pathKey}: {path}"
-                    : $"{windowKey}: {windowTitle} | {pathKey}: {path}";
+                    : $"{pathKey}: {path} | {windowKey}: {windowTitle}";
 
                 var hasRealIcon = !string.IsNullOrEmpty(path) && !path.StartsWith("[");
 

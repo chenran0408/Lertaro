@@ -4,6 +4,20 @@ namespace Lertaro.Plugins.ProcessManager.Tests;
 public sealed class ProcessManagerInstantProviderTests
 {
     [TestMethod]
+    public void ExactPidRanksBeforeNameAndPartialPidMatches()
+    {
+        Assert.AreEqual(-1, ProcessManagerInstantProvider.GetMatchTier("notepad", "1234", "", "1234"));
+        Assert.AreEqual(0, ProcessManagerInstantProvider.GetMatchTier("tool1234", "5555", "", "1234"));
+        Assert.AreEqual(1, ProcessManagerInstantProvider.GetMatchTier("editor", "12345", "", "1234"));
+    }
+
+    [TestMethod]
+    [DataRow(512L << 20, "512 MB")]
+    [DataRow(2L << 30, "2 GB")]
+    public void WorkingSetUsesReadableUnits(long bytes, string expected) =>
+        Assert.AreEqual(expected, ProcessManagerInstantProvider.FormatMemory(bytes));
+
+    [TestMethod]
     public void GetMatchTier_SearchTermInProcessName_ReturnsTierZero()
         => Assert.AreEqual(0, ProcessManagerInstantProvider.GetMatchTier("notepad", "1234", "", "notepad"));
 
@@ -58,6 +72,13 @@ public sealed class ProcessManagerInstantProviderTests
 [DoNotParallelize]
 public sealed class ProcessManagerInstantProviderFuzzyMatchTests
 {
+    [TestMethod]
+    public void LiteralWindowTitleRanksBeforeFuzzyProcessName()
+    {
+        PluginSdk.Services.FuzzyMatchService.IsMatchFunc = (_, _) => true;
+        Assert.AreEqual(2, ProcessManagerInstantProvider.GetMatchTier("app", "1234", ["Report"], "report"));
+    }
+
     [TestInitialize]
     public void WireFuzzyMatch() =>
         PluginSdk.Services.FuzzyMatchService.IsMatchFunc = (pattern, text) => text.Contains(pattern, StringComparison.OrdinalIgnoreCase);

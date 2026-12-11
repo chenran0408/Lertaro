@@ -95,11 +95,11 @@ public class WebSearchInstantProvider : IInstantResultProvider
 
     public IEnumerable<InstantResultItem> GetInstantResults(string query)
     {
-        if (string.IsNullOrEmpty(query))
+        if (string.IsNullOrEmpty(query) || !TryMatchSource(query, out var matchedSource, out var searchTerm))
+        {
+            WebSearchSuggestionFetcher.Shared.GetOrFetch(null);
             yield break;
-
-        if (!TryMatchSource(query, out var matchedSource, out var searchTerm))
-            yield break;
+        }
 
         // What a Tab completion writes back into the box (and what the suggestion fetch re-checks the box
         // against): the engine's own word plus one separator, so a padded keyword cannot make the
@@ -114,6 +114,7 @@ public class WebSearchInstantProvider : IInstantResultProvider
 
         if (string.IsNullOrEmpty(searchTerm))
         {
+            WebSearchSuggestionFetcher.Shared.GetOrFetch(null);
             yield return new InstantResultItem
             {
                 Title = TranslationService.Format("WebSearch_PlaceholderTitle", searchEngineName),
@@ -126,6 +127,11 @@ public class WebSearchInstantProvider : IInstantResultProvider
         }
 
         var searchUrl = BuildUrl(matchedSource.Url, searchTerm);
+        var request = string.IsNullOrWhiteSpace(matchedSource.SuggestUrl)
+            ? null
+            : new WebSearchSuggestionFetcher.Request(TriggerWord.Normalize(matchedSource.Keyword),
+                matchedSource.SuggestUrl, searchTerm, TranslationService.GetCurrentCulture());
+        var suggestions = WebSearchSuggestionFetcher.Shared.GetOrFetch(request);
 
         yield return new InstantResultItem
         {
@@ -137,12 +143,7 @@ public class WebSearchInstantProvider : IInstantResultProvider
             ActionArgument = searchUrl
         };
 
-        if (string.IsNullOrWhiteSpace(matchedSource.SuggestUrl))
-            yield break;
-
-        var request = new WebSearchSuggestionFetcher.Request(TriggerWord.Normalize(matchedSource.Keyword),
-            matchedSource.SuggestUrl, searchTerm, TranslationService.GetCurrentCulture());
-        foreach (var suggestion in WebSearchSuggestionFetcher.GetOrFetch(request))
+        foreach (var suggestion in suggestions)
         {
             yield return new InstantResultItem
             {

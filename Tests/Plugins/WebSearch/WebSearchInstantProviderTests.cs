@@ -26,10 +26,41 @@ public sealed class WebSearchInstantProviderTests
         var request = new WebSearchSuggestionFetcher.Request("g", "https://x", "天气", "zh-CN");
         Assert.IsTrue(request.Matches("G　天气"));
         Assert.IsFalse(request.Matches("g 天气预报"));
-        var json = """["天气",["天气"," ","A","a","B","C","D","E","F"]]""";
+        var json = """["天气",[" 天气 "," "," A ","a","B","C","D","E","F"]]""";
         CollectionAssert.AreEqual(new[] { "A", "B", "C", "D", "E" }, WebSearchSuggestionFetcher.ParseOpenSearchSuggestions(json, "天气"));
         Assert.AreNotEqual(request, request with { Endpoint = "https://y" });
         Assert.AreNotEqual(request, request with { Culture = "en-US" });
+    }
+
+    [TestMethod]
+    public async Task Suggestions_CancelInFlightRequestAsSoonAsQueryChanges()
+    {
+        using var handler = new PendingSuggestionHandler();
+        using var http = new System.Net.Http.HttpClient(handler);
+        var fetcher = new WebSearchSuggestionFetcher(http);
+        var request = new WebSearchSuggestionFetcher.Request("g", "https://test.invalid/?q=%s", "first", "en-US");
+        var deadline = TimeSpan.FromSeconds(3);
+
+        Assert.IsEmpty(fetcher.GetOrFetch(request));
+        await handler.Started.Task.WaitAsync(deadline);
+        fetcher.GetOrFetch(request with { Term = "second" });
+        await handler.Cancelled.Task.WaitAsync(deadline);
+        fetcher.GetOrFetch(null);
+    }
+
+    private sealed class PendingSuggestionHandler : System.Net.Http.HttpMessageHandler
+    {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Cancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<System.Net.Http.HttpResponseMessage> SendAsync(
+            System.Net.Http.HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            using var registration = cancellationToken.Register(() => Cancelled.TrySetResult());
+            Started.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            throw new InvalidOperationException();
+        }
     }
 
     [TestMethod]

@@ -11,6 +11,8 @@
   "FileUnlocker_NoProcesses": "Ningún proceso está usando este archivo.",
   "FileUnlocker_Querying": "Comprobando el uso del archivo…",
   "FileUnlocker_Detected": "Se detectaron {0} proceso(s) usando este archivo.",
+  "FileUnlocker_Releasing": "Solicitando la liberación del archivo…",
+  "FileUnlocker_ReleaseFailed": "No se pudo liberar el archivo: {0}",
   "FileUnlocker_QueryFailed": "No se puede consultar el uso del archivo: {0}",
   "FileUnlocker_Refresh": "Actualizar",
   "FileUnlocker_RequestRelease": "Solicitar liberación"

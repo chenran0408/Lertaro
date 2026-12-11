@@ -11,6 +11,8 @@
   "FileUnlocker_NoProcesses": "当前没有进程使用此文件。",
   "FileUnlocker_Querying": "正在检查文件占用……",
   "FileUnlocker_Detected": "检测到 {0} 个进程正在使用此文件。",
+  "FileUnlocker_Releasing": "正在请求解除文件占用…",
+  "FileUnlocker_ReleaseFailed": "无法解除文件占用：{0}",
   "FileUnlocker_QueryFailed": "无法查询文件占用：{0}",
   "FileUnlocker_Refresh": "刷新",
   "FileUnlocker_RequestRelease": "请求释放"

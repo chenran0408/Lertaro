@@ -70,11 +70,7 @@ public static class PluginActionExecutor
                         var pidStr = arg.Substring(5).Trim();
                         if (uint.TryParse(pidStr, out var pid))
                         {
-                            App.HookClient?.SendMessage(new IpcMessage
-                            {
-                                Id = IpcMessageId.KillProcess,
-                                ProcessId = pid
-                            });
+                            _ = RequestTerminationAsync(pid);
                         }
                         return true;
                     }
@@ -187,6 +183,17 @@ public static class PluginActionExecutor
         }
         return true;
     }
+
+    private static async Task RequestTerminationAsync(uint pid)
+    {
+        if (App.HookClient is not { } hook || !await hook.TrySendMessageAsync(new IpcMessage
+            { Id = IpcMessageId.KillProcess, ProcessId = pid }))
+            NotifyTerminationFailed(pid, PluginSdk.Services.TranslationService.Get("ProcessManager_EndUnavailable"));
+    }
+
+    internal static void NotifyTerminationFailed(uint pid, string error) => PluginSdk.Services.PluginNotificationService.Show(
+        PluginSdk.Services.TranslationService.Format("ProcessManager_EndFailed", pid),
+        error.Length == 0 ? PluginSdk.Services.TranslationService.Get("ProcessManager_ProtectedProcess") : error);
 
     internal static async Task ExecuteAsync(AppSearchResult result, PluginSdk.Abstractions.IPluginSearchWindow view)
     {

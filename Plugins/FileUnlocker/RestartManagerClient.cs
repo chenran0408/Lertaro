@@ -81,7 +81,7 @@ internal static class RestartManagerClient
         uint count = 0;
         var reason = RM_REBOOT_REASON.None;
         var result = RmGetList(session, out var needed, ref count, null, out reason);
-        if (result == 0 || needed == 0) return RestartManagerResult.Success([]);
+        if (result == 0) return RestartManagerResult.Success([]);
         if (result != ErrorMoreData) return Failure(result);
 
         var processes = new RM_PROCESS_INFO[needed];

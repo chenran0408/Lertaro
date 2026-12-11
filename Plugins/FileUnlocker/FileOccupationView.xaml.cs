@@ -56,29 +56,25 @@ public partial class FileOccupationView : UserControl
 
     private async void RefreshButton_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
 
-    private async void ReleaseButton_Click(object sender, RoutedEventArgs e)
+    private async void ReleaseButton_Click(object sender, RoutedEventArgs e) => await RefreshAsync(release: true);
+
+    private async Task RefreshAsync(bool release = false)
     {
         if (_busy) return;
-        SetBusy(true);
-        var result = await Task.Run(() => RestartManagerClient.RequestShutdown(_path));
-        ApplyResult(result);
-        SetBusy(false);
+        _busy = true;
+        EmptyText.Visibility = Visibility.Collapsed;
+        StatusText.Text = TranslationService.Get(release ? "FileUnlocker_Releasing" : "FileUnlocker_Querying");
+        UpdateActionButtons();
+        var result = await Task.Run(() => release ? RestartManagerClient.RequestShutdown(_path) : RestartManagerClient.Query(_path));
+        _busy = false;
+        ApplyResult(result, release);
     }
 
-    private async Task RefreshAsync()
-    {
-        if (_busy) return;
-        SetBusy(true);
-        var result = await Task.Run(() => RestartManagerClient.Query(_path));
-        ApplyResult(result);
-        SetBusy(false);
-    }
-
-    private void ApplyResult(RestartManagerClient.RestartManagerResult result)
+    private void ApplyResult(RestartManagerClient.RestartManagerResult result, bool release)
     {
         if (result.Error is not null)
         {
-            StatusText.Text = string.Format(TranslationService.Get("FileUnlocker_QueryFailed"), result.Error);
+            StatusText.Text = TranslationService.Format(release ? "FileUnlocker_ReleaseFailed" : "FileUnlocker_QueryFailed", result.Error);
             _processView = null;
             ProcessList.ItemsSource = null;
             EmptyText.Visibility = Visibility.Collapsed;
@@ -95,17 +91,6 @@ public partial class FileOccupationView : UserControl
         StatusText.Text = result.Processes.Count == 0
             ? string.Empty
             : string.Format(TranslationService.Get("FileUnlocker_Detected"), result.Processes.Count);
-        UpdateActionButtons();
-    }
-
-    private void SetBusy(bool busy)
-    {
-        _busy = busy;
-        if (busy)
-        {
-            EmptyText.Visibility = Visibility.Collapsed;
-            StatusText.Text = TranslationService.Get("FileUnlocker_Querying");
-        }
         UpdateActionButtons();
     }
 

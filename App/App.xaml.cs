@@ -154,6 +154,7 @@ public partial class App : Application
         }
 
         HookClient = new HookIpcClient();
+        HookClient.OnProcessTerminationFailed += PluginActionExecutor.NotifyTerminationFailed;
         PluginSdkBridge.ConfigureExplorerPathTracking();
         HookClient.OnOpenedFoldersCaptured += PluginSdkBridge.UpdateOpenedFolders;
         QuickNavigationHookHandlers.AttachTo(HookClient, Dispatcher);

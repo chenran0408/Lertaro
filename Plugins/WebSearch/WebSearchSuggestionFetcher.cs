@@ -3,11 +3,11 @@ using Lertaro.PluginSdk.Services;
 
 namespace Lertaro.Plugins.WebSearch;
 
-internal static class WebSearchSuggestionFetcher
+internal sealed class WebSearchSuggestionFetcher(HttpClient httpClient)
 {
     private static readonly TimeSpan SuggestionDebounce = TimeSpan.FromMilliseconds(200);
 
-    private static readonly HttpClient SuggestionHttpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+    internal static WebSearchSuggestionFetcher Shared { get; } = CreateDefault();
     internal sealed record Request(string Keyword, string Endpoint, string Term, string Culture)
     {
         internal bool Matches(string query) => TriggerWord.TryMatchInvoked(query, Keyword, out var term)
@@ -15,48 +15,48 @@ internal static class WebSearchSuggestionFetcher
     }
 
     private const int CacheCapacity = 128;
-    private static readonly HashSet<Request> Pending = [];
-    private static readonly Dictionary<Request, List<string>> Cache = [];
-    private static readonly Queue<Request> CacheOrder = new();
-    private static Request? _latest;
+    private readonly Dictionary<Request, List<string>> _cache = [];
+    private readonly Queue<Request> _cacheOrder = new();
+    private Request? _pendingKey;
+    private CancellationTokenSource? _pendingRequest;
 
-    static WebSearchSuggestionFetcher()
+    private static WebSearchSuggestionFetcher CreateDefault()
     {
-        try
-        {
-            // Some suggestion endpoints (e.g. Wikipedia's) reject requests with no User-Agent header.
-            SuggestionHttpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36 Edg/125.0.0.0");
-        }
-        catch { }
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+        // Wikipedia requires a User-Agent header.
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36 Edg/125.0.0.0");
+        return new(client);
     }
 
-    public static IReadOnlyList<string> GetOrFetch(Request key)
+    internal IReadOnlyList<string> GetOrFetch(Request? key)
     {
-        lock (Cache)
+        lock (_cache)
         {
-            _latest = key;
-            if (Cache.TryGetValue(key, out var suggestions)) return suggestions;
-            if (Pending.Add(key)) _ = FetchAndRefreshAsync(key);
+            if (_pendingKey == key) return [];
+            _pendingRequest?.Cancel();
+            _pendingKey = null;
+            _pendingRequest = null;
+            if (key is null) return [];
+            if (_cache.TryGetValue(key, out var suggestions)) return suggestions;
+            _pendingKey = key;
+            _pendingRequest = new CancellationTokenSource();
+            _ = FetchAndRefreshAsync(key, _pendingRequest);
         }
         return [];
     }
 
-    private static async Task FetchAndRefreshAsync(Request key)
+    private async Task FetchAndRefreshAsync(Request key, CancellationTokenSource pending)
     {
         try
         {
-            await Task.Delay(SuggestionDebounce).ConfigureAwait(false);
-            lock (Cache)
+            await Task.Delay(SuggestionDebounce, pending.Token).ConfigureAwait(false);
+            var suggestions = await FetchSuggestionsAsync(key, pending.Token).ConfigureAwait(false);
+            lock (_cache)
             {
-                if (_latest != key) return;
-            }
-
-            var suggestions = await FetchSuggestionsAsync(key).ConfigureAwait(false);
-            lock (Cache)
-            {
-                if (Cache.Count == CacheCapacity) Cache.Remove(CacheOrder.Dequeue());
-                Cache.Add(key, suggestions);
-                CacheOrder.Enqueue(key);
+                if (pending.IsCancellationRequested) return;
+                if (_cache.Count == CacheCapacity) _cache.Remove(_cacheOrder.Dequeue());
+                _cache.Add(key, suggestions);
+                _cacheOrder.Enqueue(key);
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException
@@ -67,29 +67,30 @@ internal static class WebSearchSuggestionFetcher
         }
         finally
         {
-            lock (Cache) Pending.Remove(key);
+            lock (_cache)
+            {
+                if (_pendingRequest == pending)
+                {
+                    _pendingKey = null;
+                    _pendingRequest = null;
+                }
+                pending.Dispose();
+            }
         }
         SearchRefreshService.RefreshIfMatches(key.Matches);
     }
 
-    private static async Task<List<string>> FetchSuggestionsAsync(Request key)
+    private async Task<List<string>> FetchSuggestionsAsync(Request key, CancellationToken cancellationToken)
     {
         var url = WebSearchInstantProvider.BuildUrl(key.Endpoint, key.Term);
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
 
-        var cultureName = key.Culture;
-        if (!string.IsNullOrWhiteSpace(cultureName))
-        {
-            try
-            {
-                request.Headers.AcceptLanguage.Add(new System.Net.Http.Headers.StringWithQualityHeaderValue(cultureName));
-            }
-            catch { }
-        }
+        if (System.Net.Http.Headers.StringWithQualityHeaderValue.TryParse(key.Culture, out var language))
+            request.Headers.AcceptLanguage.Add(language);
 
-        using var response = await SuggestionHttpClient.SendAsync(request);
+        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
-        var json = await response.Content.ReadAsStringAsync();
+        var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         return ParseOpenSearchSuggestions(json, key.Term);
     }
 
@@ -110,8 +111,8 @@ internal static class WebSearchSuggestionFetcher
             if (item.ValueKind != JsonValueKind.String)
                 continue;
 
-            var text = item.GetString();
-            if (string.IsNullOrWhiteSpace(text) || string.Equals(term, text, StringComparison.OrdinalIgnoreCase)
+            var text = item.GetString()!.Trim();
+            if (text.Length == 0 || string.Equals(term, text, StringComparison.OrdinalIgnoreCase)
                 || result.Contains(text, StringComparer.OrdinalIgnoreCase)) continue;
             result.Add(text);
             if (result.Count == 5) break;

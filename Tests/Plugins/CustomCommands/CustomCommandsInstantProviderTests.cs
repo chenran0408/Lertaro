@@ -121,9 +121,11 @@ public sealed class CustomCommandsInstantProviderTests
     }
 
     [TestMethod]
-    public void GetHighlightMask_QueryKeywordFoundInText_HighlightsThatSpan()
+    [DataRow("build extra")]
+    [DataRow("  build　extra")]
+    public void GetHighlightMask_QueryKeywordFoundInText_HighlightsThatSpan(string query)
     {
-        var mask = new CustomCommandsInstantProvider().GetHighlightMask("Run Build Tool", "build extra");
+        var mask = new CustomCommandsInstantProvider().GetHighlightMask("Run Build Tool", query);
 
         Assert.IsNotNull(mask);
         for (var i = 0; i < mask.Length; i++)

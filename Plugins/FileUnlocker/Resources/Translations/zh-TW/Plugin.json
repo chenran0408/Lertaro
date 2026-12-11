@@ -11,6 +11,8 @@
   "FileUnlocker_NoProcesses": "目前沒有處理程序使用此檔案。",
   "FileUnlocker_Querying": "正在檢查檔案佔用……",
   "FileUnlocker_Detected": "偵測到 {0} 個處理程序正在使用此檔案。",
+  "FileUnlocker_Releasing": "正在要求解除檔案占用…",
+  "FileUnlocker_ReleaseFailed": "無法解除檔案占用：{0}",
   "FileUnlocker_QueryFailed": "無法查詢檔案佔用：{0}",
   "FileUnlocker_Refresh": "重新整理",
   "FileUnlocker_RequestRelease": "要求釋放"

@@ -6,6 +6,38 @@ namespace Lertaro.Core.Tests.Wire;
 public sealed class PipeRequestBinarySerializerTests
 {
     [TestMethod]
+    public async Task ProcessManagerTerminationFailureCarriesPidAndError()
+    {
+        using var stream = new MemoryStream();
+        await PipeRequestBinarySerializer.WriteMessageAsync(stream, new IpcMessage
+        {
+            Id = IpcMessageId.ProcessTerminationFailed, ProcessId = 1234, StringVal1 = "Access denied"
+        });
+        stream.Position = 0;
+        var message = await PipeRequestBinarySerializer.ReadMessageAsync(stream);
+        Assert.AreEqual(IpcMessageId.ProcessTerminationFailed, message.Id);
+        Assert.AreEqual(1234u, message.ProcessId);
+        Assert.AreEqual("Access denied", message.StringVal1);
+    }
+
+    [TestMethod]
+    [DataRow(0, "")]
+    [DataRow(4, "")]
+    [DataRow(505, "CSRSS")]
+    [DataRow(506, "lsass")]
+    [DataRow(507, "wininit")]
+    [DataRow(508, "winlogon")]
+    [DataRow(509, "smss")]
+    [DataRow(510, "services")]
+    [DataRow(511, "dwm")]
+    public void ProcessManagerProtectsWindowsProcesses(int pid, string name) =>
+        Assert.IsTrue(Lertaro.Core.Hook.Commands.HookCommandHandler.IsProtectedProcess(pid, name));
+
+    [TestMethod]
+    public void ProcessManagerAllowsOrdinaryProcessNames() =>
+        Assert.IsFalse(Lertaro.Core.Hook.Commands.HookCommandHandler.IsProtectedProcess(512, "notepad"));
+
+    [TestMethod]
     public async Task InlineInputHandshake_PreservesSessionTargetAndNextFrame()
     {
         using var stream = new MemoryStream();

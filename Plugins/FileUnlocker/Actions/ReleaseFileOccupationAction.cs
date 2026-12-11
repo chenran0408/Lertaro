@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Input;
 using System.Windows.Media;
 using Lertaro.PluginSdk.Abstractions;
 using Lertaro.PluginSdk.Helpers;
@@ -39,6 +40,12 @@ public sealed class ReleaseFileOccupationAction : ISearchResultAction
         var content = new FileOccupationView(path);
         content.AttachFooter(window);
         window.ContentHostControl.Content = content;
+        window.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape || Keyboard.Modifiers != ModifierKeys.None) return;
+            e.Handled = true;
+            window.Close();
+        };
         window.ShowDialog();
     }
 }

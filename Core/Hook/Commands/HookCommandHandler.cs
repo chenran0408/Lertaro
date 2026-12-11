@@ -6,6 +6,21 @@ public sealed class HookCommandHandler
 {
     private readonly HookProcess _process;
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool IsProcessCritical(Microsoft.Win32.SafeHandles.SafeProcessHandle process,
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] out bool critical);
+
+    internal static bool IsProtectedProcess(int pid, string name) => pid is 0 or 4 ||
+        name.ToLowerInvariant() is "system" or "idle" or "csrss" or "lsass" or "wininit" or "winlogon" or "smss" or "services" or "dwm";
+
+    private void ReportTerminationFailure(uint pid, string? error = null) => _process.IpcServer.SendMessage(new IpcMessage
+    {
+        Id = IpcMessageId.ProcessTerminationFailed,
+        ProcessId = pid,
+        StringVal1 = error
+    });
+
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -232,37 +247,51 @@ public sealed class HookCommandHandler
                     Logger.ClearCurrentLog();
                     break;
                 case IpcMessageId.KillProcess:
-                    {
-                        var pid = (int)msg.ProcessId;
-                        if (pid != 0)
-                        {
-                            ThreadPool.QueueUserWorkItem(_ =>
-                            {
-                                try
-                                {
-                                    // Kill only the target process, not its descendant tree: a process
-                                    // can legitimately have unrelated child processes (e.g. a helper
-                                    // tool launched through it), and entireProcessTree:true would take
-                                    // those down too even though the user only asked to end this one.
-                                    using var proc = System.Diagnostics.Process.GetProcessById(pid);
-                                    if (!Services.Pipe.PipeClientIdentity.IsCurrentUsersProcess(proc))
-                                        throw new UnauthorizedAccessException("Cannot terminate another user's or session's process.");
-                                    proc.Kill();
-                                    Logger.Log($"[HookCommandHandler] Killed process {pid} successfully", LogLevel.Info);
-                                }
-                                catch (Exception ex)
-                                {
-                                    Logger.Log($"[HookCommandHandler] Failed to kill process {pid}: {ex.Message}", LogLevel.Warn);
-                                }
-                            });
-                        }
-                    }
+                    ThreadPool.QueueUserWorkItem(_ => TerminateProcess(msg.ProcessId));
                     break;
             }
         }
         catch (Exception ex)
         {
             Logger.Log($"[HookCommandHandler] Error parsing IPC command {msg.Id}: {ex.Message}", LogLevel.Warn);
+        }
+    }
+
+    private void TerminateProcess(uint processId)
+    {
+        var pid = (int)processId;
+        try
+        {
+            if (IsProtectedProcess(pid, string.Empty))
+            {
+                ReportTerminationFailure(processId);
+                return;
+            }
+
+            using var proc = System.Diagnostics.Process.GetProcessById(pid);
+            if (IsProtectedProcess(pid, proc.ProcessName))
+            {
+                ReportTerminationFailure(processId);
+                return;
+            }
+
+            if (!Services.Pipe.PipeClientIdentity.IsCurrentUsersProcess(proc))
+                throw new UnauthorizedAccessException("Cannot terminate another user's or session's process.");
+            if (!IsProcessCritical(proc.SafeHandle, out var critical))
+                throw new System.ComponentModel.Win32Exception();
+            if (critical)
+            {
+                ReportTerminationFailure(processId);
+                return;
+            }
+
+            proc.Kill();
+            Logger.Log($"[HookCommandHandler] Killed process {pid} successfully", LogLevel.Info);
+        }
+        catch (Exception ex)
+        {
+            Logger.Log($"[HookCommandHandler] Failed to kill process {pid}: {ex.Message}", LogLevel.Warn);
+            ReportTerminationFailure(processId, ex.Message);
         }
     }
 }

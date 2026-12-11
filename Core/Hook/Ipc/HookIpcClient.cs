@@ -79,6 +79,7 @@ public sealed class HookIpcClient : IDisposable
     public event Action<IReadOnlyList<string>>? OnOpenedFoldersCaptured;
     public event Action? OnActiveWindowMoved;
     public event Action<string>? OnError;
+    public event Action<uint, string>? OnProcessTerminationFailed;
     public HookIpcClient() { }
 
     public void Start()
@@ -400,6 +401,9 @@ public sealed class HookIpcClient : IDisposable
 
                 case IpcMessageId.Error:
                     OnError?.Invoke(msg.StringVal1 ?? string.Empty);
+                    break;
+                case IpcMessageId.ProcessTerminationFailed:
+                    OnProcessTerminationFailed?.Invoke(msg.ProcessId, msg.StringVal1!);
                     break;
 
                 case IpcMessageId.ExecuteInlineItemResponse:

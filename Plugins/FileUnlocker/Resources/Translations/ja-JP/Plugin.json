@@ -11,6 +11,8 @@
   "FileUnlocker_NoProcesses": "現在このファイルを使用しているプロセスはありません。",
   "FileUnlocker_Querying": "ファイルの占有を確認しています……",
   "FileUnlocker_Detected": "このファイルを使用しているプロセスが {0} 個見つかりました。",
+  "FileUnlocker_Releasing": "ファイルの解放を要求しています…",
+  "FileUnlocker_ReleaseFailed": "ファイルを解放できませんでした: {0}",
   "FileUnlocker_QueryFailed": "ファイルの占有を確認できません：{0}",
   "FileUnlocker_Refresh": "更新",
   "FileUnlocker_RequestRelease": "解放を要求"

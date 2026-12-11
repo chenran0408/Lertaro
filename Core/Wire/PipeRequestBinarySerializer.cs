@@ -69,6 +69,10 @@ public static class PipeRequestBinarySerializer
             case IpcMessageId.KillProcess:
                 writer.Write(msg.ProcessId);
                 break;
+            case IpcMessageId.ProcessTerminationFailed:
+                writer.Write(msg.ProcessId);
+                writer.Write(msg.StringVal1 ?? string.Empty);
+                break;
 
             case IpcMessageId.SetQuickSearchVisible:
             case IpcMessageId.SetInlineSearchVisible:
@@ -211,6 +215,10 @@ public static class PipeRequestBinarySerializer
             case IpcMessageId.SetAppProcessId:
             case IpcMessageId.KillProcess:
                 msg.ProcessId = reader.ReadUInt32();
+                break;
+            case IpcMessageId.ProcessTerminationFailed:
+                msg.ProcessId = reader.ReadUInt32();
+                msg.StringVal1 = reader.ReadString();
                 break;
 
             case IpcMessageId.SetQuickSearchVisible:

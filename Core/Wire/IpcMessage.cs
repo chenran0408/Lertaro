@@ -78,7 +78,8 @@ public enum IpcMessageId : byte
     FavoriteDoubleTapHotkey = 56,
     SetFavoriteDoubleTapOwners = 57,
     ClipboardPanelHotkey = 58,
-    ClipboardQuickPaste = 59
+    ClipboardQuickPaste = 59,
+    ProcessTerminationFailed = 60
 }
 
 public struct IpcMessage
