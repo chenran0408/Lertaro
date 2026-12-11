@@ -24,4 +24,15 @@ public sealed class BundledTaskbarEngineTests
         var external = JsonNode.Parse(TaskbarConfiguration.Build("{\"hide_tray\":false}", new() { Enabled = true }))!;
         Assert.IsFalse(external["hide_tray"]!.GetValue<bool>());
     }
+
+    [TestMethod]
+    public void ManagedEnginePathDetectsBundledVersionsAndExcludesExternal()
+    {
+        var root = @"C:\Users\demo\AppData\Local\Lertaro\Taskbar";
+        Assert.IsTrue(TaskbarEngine.IsManagedEnginePath($@"{root}\2026.2-x64\TranslucentTB.exe", root));
+        Assert.IsTrue(TaskbarEngine.IsManagedEnginePath($@"{root}\2026.4-x64\TranslucentTB.exe", root));
+        Assert.IsFalse(TaskbarEngine.IsManagedEnginePath(@"C:\Program Files\TranslucentTB\TranslucentTB.exe", root));
+        Assert.IsFalse(TaskbarEngine.IsManagedEnginePath($@"{root}Other\TranslucentTB.exe", root));
+        Assert.IsFalse(TaskbarEngine.IsManagedEnginePath(null, root));
+    }
 }

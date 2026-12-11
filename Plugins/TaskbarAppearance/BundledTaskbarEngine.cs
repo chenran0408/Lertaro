@@ -13,9 +13,11 @@ internal static class BundledTaskbarEngine
     private static volatile bool _stopping;
     private static readonly SemaphoreSlim Gate = new(1);
     internal static string BundleDirectory => Path.Combine(AppContext.BaseDirectory, "Components", "TranslucentTB");
-    internal static string RuntimeDirectory => Path.Combine(UserDataService.GetUserDataDirectory()
+    internal static string RuntimeRoot => Path.Combine(UserDataService.GetUserDataDirectory()
         ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lertaro"),
-        "Taskbar", "2026.2-" + RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant());
+        "Taskbar");
+    internal static string RuntimeDirectory => Path.Combine(RuntimeRoot,
+        "2026.4-" + RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant());
     internal static bool IsRunning => _host is { HasExited: false };
     internal static bool IsStopping => _stopping;
 

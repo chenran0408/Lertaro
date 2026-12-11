@@ -43,11 +43,11 @@ foreach ($name in @("vclibs-uwp-$Architecture.appx","vclibs-desktop-$Architectur
     Copy-Item -LiteralPath (Get-VerifiedAsset $name) -Destination $dependencies
 }
 # The exact upstream source archive accompanies the unchanged GPL binary in both installers and portable zips.
-Copy-Item -LiteralPath (Get-VerifiedAsset 'source.zip') -Destination (Join-Path $bundle 'TranslucentTB-2026.2-source.zip')
+Copy-Item -LiteralPath (Get-VerifiedAsset 'source.zip') -Destination (Join-Path $bundle 'TranslucentTB-2026.4-source.zip')
 foreach ($name in @('LICENSE.md','NOTICE.md','EnsureDependencies.ps1','assets.json')) {
     Copy-Item -LiteralPath (Join-Path $referenceDirectory $name) -Destination $bundle
 }
 $engineFiles = @(Get-ChildItem -LiteralPath $engine -Recurse -File | ForEach-Object {
     @{path=$_.FullName.Substring($engine.Length + 1).Replace('\','/'); sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
 })
-@{version='2026.2'; architecture=$Architecture; engineFiles=$engineFiles} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $bundle 'manifest.json') -Encoding UTF8
+@{version='2026.4'; architecture=$Architecture; engineFiles=$engineFiles} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $bundle 'manifest.json') -Encoding UTF8

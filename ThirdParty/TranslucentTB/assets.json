@@ -1,11 +1,11 @@
 {
   "TranslucentTB-portable-x64.zip": {
-    "url": "https://github.com/TranslucentTB/TranslucentTB/releases/download/2026.2/TranslucentTB-portable-x64.zip",
-    "sha256": "0dbe8e0255c20e131cde536dcd0ae490d45989a7d360e26d0150dff1922ac420"
+    "url": "https://github.com/TranslucentTB/TranslucentTB/releases/download/2026.4/TranslucentTB-portable-x64.zip",
+    "sha256": "7c0007cc1a1a1f6a3124fee3551fc3653a301d3162aeba78ed9ecf4cdd16aea3"
   },
   "TranslucentTB-portable-arm64.zip": {
-    "url": "https://github.com/TranslucentTB/TranslucentTB/releases/download/2026.2/TranslucentTB-portable-arm64.zip",
-    "sha256": "81b2f386bd4776a2d9f5c44d8a9b5b3aebccd2eeffaa53435eac24aa38797c82"
+    "url": "https://github.com/TranslucentTB/TranslucentTB/releases/download/2026.4/TranslucentTB-portable-arm64.zip",
+    "sha256": "1d35f909fad8d6619e0a42a78e221f92f84e98299ad4c0840293ef0343b12f22"
   },
   "vclibs-desktop-x64.appx": {
     "url": "https://github.com/TranslucentTB/TranslucentTB/releases/download/2024.3/vclibs-desktop-x64.appx",
@@ -32,7 +32,7 @@
     "sha256": "b364b22089d1ce9ff70691dcebe75d14f81817fdcd3c312aa4b7b6766942c358"
   },
   "source.zip": {
-    "url": "https://codeload.github.com/TranslucentTB/TranslucentTB/zip/refs/tags/2026.2",
-    "sha256": "73ac414e17710de5765f2305bbbc1aaa4d88628c49d9b47a3159795d05f2f257"
+    "url": "https://codeload.github.com/TranslucentTB/TranslucentTB/zip/refs/tags/2026.4",
+    "sha256": "07ed1709e6ca5d4c858a307f56568346fed4837df3bbd8917372505fb3d79f36"
   }
 }

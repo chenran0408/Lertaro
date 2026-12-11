@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Lertaro.PluginSdk.Services;
 
 namespace Lertaro.Plugins.TaskbarAppearance;
@@ -61,8 +62,16 @@ internal static class TaskbarEngine
             var running = Process.GetProcessesByName("TranslucentTB");
             try
             {
-                if (running.Length > 0 && (!BundledTaskbarEngine.IsRunning || running.Any(p => !MatchesEngine(p.MainModule?.FileName, BundledTaskbarEngine.RuntimeDirectory))))
+                if (running.Any(p => !IsManagedEnginePath(TryGetProcessPath(p), BundledTaskbarEngine.RuntimeRoot)))
                     throw new InvalidOperationException(TranslationService.Get("Taskbar_EngineConflict"));
+                if (running.Length > 0 && (!BundledTaskbarEngine.IsRunning || running.Any(p => !MatchesEngine(TryGetProcessPath(p), BundledTaskbarEngine.RuntimeDirectory))))
+                {
+                    await BundledTaskbarEngine.StopAsync();
+                    foreach (var p in running)
+                    {
+                        if (!p.HasExited) await StopManagedProcessAsync(p);
+                    }
+                }
             }
             finally { foreach (var process in running) process.Dispose(); }
             var executable = await BundledTaskbarEngine.PrepareAsync();
@@ -114,6 +123,41 @@ internal static class TaskbarEngine
         }
         finally { foreach (var process in running) process.Dispose(); }
     }
+
+    internal static bool IsManagedEnginePath(string? runningPath, string managedRoot)
+    {
+        if (string.IsNullOrWhiteSpace(runningPath)) return false;
+        var root = Path.GetFullPath(managedRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        return Path.GetFullPath(runningPath).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? TryGetProcessPath(Process process)
+    {
+        try { return process.MainModule?.FileName; }
+        catch { return null; }
+    }
+
+    private static async Task StopManagedProcessAsync(Process process)
+    {
+        // Send WM_CLOSE first so TranslucentTB cleanly detaches ExplorerTAP.dll from explorer.exe.
+        EnumWindows((window, _) =>
+        {
+            GetWindowThreadProcessId(window, out var pid);
+            if (pid == process.Id) PostMessage(window, 0x0010, 0, 0);
+            return true;
+        }, 0);
+        await Task.WhenAny(process.WaitForExitAsync(), Task.Delay(3000));
+        if (!process.HasExited)
+        {
+            process.Kill();
+            process.WaitForExit(3000);
+        }
+    }
+
+    private delegate bool WindowCallback(nint window, nint parameter);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(WindowCallback callback, nint parameter);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint process);
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")] private static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
 
     internal static bool MatchesEngine(string? runningPath, string? portableDirectory)
         => runningPath != null && (portableDirectory == null

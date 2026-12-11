@@ -13,12 +13,12 @@
 <details>
 <summary>组件、配置及开源信息</summary>
 
-内置的 TranslucentTB 2026.2 引擎保持独立、未修改。GPLv3 许可证、对应源码归档及说明随安装版和便携版一并提供，位于 Components/TranslucentTB。下载版本及校验值固定在 ThirdParty/TranslucentTB/assets.json，由 Tools/PrepareTaskbarBundle.ps1 准备。
+内置的 TranslucentTB 2026.4 引擎保持独立、未修改。GPLv3 许可证、对应源码归档及说明随安装版和便携版一并提供，位于 Components/TranslucentTB。下载版本及校验值固定在 ThirdParty/TranslucentTB/assets.json，由 Tools/PrepareTaskbarBundle.ps1 准备。
 
-每位用户的可写引擎副本和配置放在 Lertaro 用户数据目录的 Taskbar/2026.2-<架构> 中，不向 Program Files 写用户配置。首次修改已有配置前会备份；配置无法读取时不会覆盖它。升级和卸载等待自带后台程序退出，超时会停止替换文件。
+每位用户的可写引擎副本和配置放在 Lertaro 用户数据目录的 Taskbar/2026.4-<架构> 中，不向 Program Files 写用户配置。首次修改已有配置前会备份；配置无法读取时不会覆盖它。升级和卸载等待自带后台程序退出，超时会停止替换文件。
 
 微软运行组件遵循其各自的适用条款。Windows 10 可以选择兼容的外部程序；ARM64 包含对应的上游组件，实机验收需在相应设备完成。
 
-参考：[TranslucentTB](https://github.com/TranslucentTB/TranslucentTB)、[2026.2 发行](https://github.com/TranslucentTB/TranslucentTB/releases/tag/2026.2)、[配置结构](https://github.com/TranslucentTB/TranslucentTB/blob/release/settings.schema.json)。
+参考：[TranslucentTB](https://github.com/TranslucentTB/TranslucentTB)、[2026.4 发行](https://github.com/TranslucentTB/TranslucentTB/releases/tag/2026.4)、[配置结构](https://github.com/TranslucentTB/TranslucentTB/blob/release/settings.schema.json)。
 
 </details>
